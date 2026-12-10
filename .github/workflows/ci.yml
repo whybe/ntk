@@ -63,5 +63,84 @@ jobs:
         if: github.event_name == 'push'
         run: sh scripts/check.sh release
 
-  # The install recipe job (run the marked commands of llms-install.md in a clean container)
-  # is added together with llms-install.md.
+  # Follows llms-install.md the way an agent would: in a clean Ubuntu container with an empty HOME, run the
+  # bash blocks marked <!-- ci:run --> (scripts/check.sh recipe), then check that both plugins are installed,
+  # that the plugin's shim fetches the binary of its version from the Releases, and that the runtime starts.
+  # The recipe installs from the published whybe/ntk, so it runs on pushes to main only (main moves after the
+  # Release is published); on a pull request it would measure main, not the pull request.
+  # The step that asks the person (turning on auto-update) has no mark, so it is skipped here.
+  recipe:
+    name: install recipe (llms-install.md)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: ubuntu:24.04
+    env:
+      DISABLE_AUTOUPDATER: "1"
+      NODE_VERSION: "22.12.0"
+      NODE_SHA256: 22982235e1b71fa8850f82edd09cdae7e3f32df1764a9ec298c72d25ef2c164f
+      CLAUDE_VERSION: "2.1.337"
+    steps:
+      # The requirements of llms-install.md (curl, gzip, sha256sum, git), plus jq for the checks below
+      # and xz-utils for the Node.js archive.
+      - name: Install the requirements
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl gzip git jq xz-utils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Claude Code needs Node.js 22 or later; Ubuntu's own package is older.
+      - name: Install Node.js and Claude Code
+        run: |
+          archive="node-v$NODE_VERSION-linux-x64.tar.xz"
+          curl -fsSL --proto =https -o "/tmp/$archive" "https://nodejs.org/dist/v$NODE_VERSION/$archive"
+          echo "$NODE_SHA256  /tmp/$archive" | sha256sum -c -
+          tar -xJf "/tmp/$archive" -C /opt
+          export PATH="/opt/node-v$NODE_VERSION-linux-x64/bin:$PATH"
+          echo "/opt/node-v$NODE_VERSION-linux-x64/bin" >> "$GITHUB_PATH"
+          npm install -g "@anthropic-ai/claude-code@$CLAUDE_VERSION"
+          claude --version
+      - name: Run the marked commands of llms-install.md in an empty HOME
+        env:
+          HOME: /tmp/ntk-home
+        run: |
+          mkdir -m 700 "$HOME"
+          sh scripts/check.sh recipe llms-install.md
+      - name: Both plugins installed, the shim fetches the binary, the runtime starts
+        env:
+          HOME: /tmp/ntk-home
+        run: |
+          version=$(jq -r .version plugins/ntk/.claude-plugin/plugin.json)
+          claude plugin list --json > /tmp/plugins.json
+          for id in ntk@need-to-know ntk-state@need-to-know; do
+            if ! jq -e --arg id "$id" --arg v "$version" \
+              'any(.[]; .id == $id and .version == $v and .enabled == true)' /tmp/plugins.json >/dev/null; then
+              echo "::error::$id $version is not installed and enabled"
+              cat /tmp/plugins.json
+              exit 1
+            fi
+          done
+          dir=$(jq -r '[.[] | select(.id == "ntk@need-to-know")][0].installPath // empty' /tmp/plugins.json)
+          if [ -z "$dir" ]; then
+            echo "::warning::claude plugin list --json has no installPath; using the cache folder"
+            dir="$HOME/.claude/plugins/cache/need-to-know/ntk/$version"
+          fi
+          ntk="$dir/bin/ntk"
+          if ! "$ntk" --shim-fetch --wait; then
+            echo "::error::the shim did not fetch the binary"
+            cat "$HOME/.ntk/run/fetch.log" || true
+            exit 1
+          fi
+          got=$("$ntk" --version)
+          echo "$got"
+          case "$got" in
+            "ntk $version "*) ;;
+            *)
+              echo "::error::ntk --version is not $version"
+              exit 1
+              ;;
+          esac
+          "$ntk" serve --ensure
+          "$ntk" status
