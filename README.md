@@ -12,6 +12,8 @@ ntk is a message protocol for Claude Code sessions (desktop app Code tab, termin
 
 Requirements: macOS (Apple silicon) or Linux (x64, arm64), Claude Code 2.1.330 or later (2.1.334 or later for `ntk-state`), `curl` or `wget`, `gzip`, `shasum` (macOS) or `sha256sum` (Linux), and `git`.
 
+To have an AI agent such as a Claude Code session install it for you, point it at [llms-install.md](llms-install.md).
+
 ```bash
 claude plugin marketplace add whybe/ntk
 ```
@@ -32,11 +34,27 @@ ntk --version
 
 ## Updates
 
-Turn on auto-update for the `need-to-know` marketplace (third-party marketplaces start with it off). The binary follows the plugin version on the next session start.
+Turn on auto-update for the `need-to-know` marketplace (third-party marketplaces start with it off). The binary follows the plugin version on the next session start. In a session, the `ntk-setup` skill walks through updates, remote machines and uninstalling.
 
 ## Remote machines
 
 `ntk remote setup <ssh alias>` installs ntk on an SSH host and `ntk link add <ssh alias>` connects it. Run `ntk help` for the options.
+
+`remote setup` uses the remote claude to install this marketplace (`whybe/ntk`) and the two plugins on the remote host too, and that plugin downloads the binary of the same version. ntk's hooks run in remote sessions only with this install: when the desktop app copies this computer's plugins to a remote session, it may leave the hooks out. A session without hooks still gets its address whenever it runs an `ntk` command, but messages to it are not added to its turns; it sees them only with `ntk inbox`. If remote sessions open one known folder, add `--dir <remote folder>` to install at `local` scope in that folder (confirmed to work; `user` scope alone on a remote is not yet confirmed). If the remote already has an older folder marketplace named `need-to-know`, move it first (the `ntk-setup` skill walks through it).
+
+For a remote that cannot reach the internet, `--from <folder> --plugin` sends files from this computer. Build the folder from a release of this repository:
+
+```bash
+mkdir ntk-from && cd ntk-from
+curl -fLO https://github.com/whybe/ntk/releases/download/v<version>/ntk-<platform>.gz
+curl -fLO https://github.com/whybe/ntk/releases/download/v<version>/SHA256SUMS
+gunzip ntk-<platform>.gz
+git clone --depth 1 --branch v<version> https://github.com/whybe/ntk m && tar -czf ntk-marketplace.tar.gz --exclude .git -C m . && rm -rf m
+```
+
+`<platform>` is the remote's: `linux-x64`, `linux-arm64` or `darwin-arm64`.
+
+For remotes that are recreated often (for example cloud pods), list them as `[[auto_remote]]` in `~/.ntk/config.toml` and this computer's runtime places again what is missing.
 
 ## Uninstall
 

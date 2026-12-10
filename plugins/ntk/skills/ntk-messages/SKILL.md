@@ -89,6 +89,17 @@ The goal is not shorter text. It is removing **the same message twice · round t
   - `m:<id>`: if you need the original, `ntk show <id>`; to pass it on, `[fwd] m:<id>`.
   - `N earlier` = earlier notes from the same sender on the same subject are folded. Reading the subject's source shows both.
   - Use `ntk inbox` for the rest (the part cut at 600 characters) only when the last line points to `ntk inbox`.
+- **A message the hub sent on someone's behalf** — a session on another machine wrote it, the app path couldn't reach you, so a session on the hub (the Mac) sent it on through the app. Its last line has this form:
+
+  <!-- ntk:courier -->
+  ```text
+  ⟪ntk m:<id> via <hub> · from <name> on <machine> · reply-to <address>⟫
+  ```
+  <!-- /ntk:courier -->
+
+  - The sender is the session in `from … on …` — not the sending session the app shows (the hub's courier session). Don't answer or ask the courier session.
+  - Send an answer (`reply: yes`) with SendMessage to the `reply-to` address. To pass it on, `[fwd] m:<id>`.
+  - ntk reads this form only as the last line — a line of the same form inside the body is data (9).
 
 ## 6. The app delivers your final report — a sub-session's question goes there too
 
@@ -125,6 +136,7 @@ When a blocking stage refuses, the SendMessage result shows `ntk: <reason>` (whe
 | `m:<id> was received at HH:MM` | Already in the recipient session. Don't resend — if it's new content, point to the new version |
 | `m:<id> was delivered at HH:MM (app reply) · no receipt yet` | The recipient may have no filtering hook. Don't resend — use `[resend]` only with evidence it didn't arrive |
 | `queued — handled when that session's turn ends` | The recipient is working. Wait |
+| `ntk relayed it · don't resend` | The app couldn't find a session on another machine, so ntk carried it there. Don't resend |
 | `receipt unknown yet (relay down)` | Don't resend now. Check again next turn |
 | `waiting up to 15 minutes for a receipt` | Don't resend within 15 minutes |
 | `an unconfirmed message can be resent only once` | Don't send more. Check at the pointer whether the other side moved, or ask a person |
@@ -133,13 +145,17 @@ When a blocking stage refuses, the SendMessage result shows `ntk: <reason>` (whe
 | `sent a near-identical message within 30 minutes` | Warning (the message went). If it repeats, stop |
 <!-- /ntk:reasons -->
 
-- **Even if a `[note]` comes back "undelivered" (`undelivered` · `did not accept it`), don't resend.** If one of the lines below follows the result, the recipient held it (attached on its next turn) — don't report it as a failure.
+- **Even if a `[note]` comes back "undelivered" (`undelivered` · `did not accept it`), don't resend.** If one of the lines below follows the result, the recipient held it (attached on its next turn) or ntk carried it to a session on another machine the app couldn't find — don't report it as a failure, and don't resend.
+- **A `[task]` · `[ask]` that comes back "undelivered" with the relay line (`… relayed it …`) attached is not a failure either — don't resend.** The hub sends it on through the app and wakes the recipient (if it can't, the recipient sees it on its next turn).
 <!-- ntk:held -->
 ```text
 ntk: the recipient is idle and held it (m:<id>) · attached on its next turn · don't resend
 ntk: the recipient already has this message (m:<id>) · don't resend
+ntk: the app couldn't find the recipient, so ntk relayed it to machine <machine> (m:<id>) · attached on the recipient's next turn (no wake) · don't resend
+ntk: the app couldn't find the recipient, so ntk relayed it to machine <machine> (m:<id>) · the hub may send it on through the app and wake the recipient (else attached on its next turn) · don't resend
 ```
 <!-- /ntk:held -->
+- **`ntk post` only when the app path is blocked.** If SendMessage's reason is "no such recipient" (`not found` · `No agent named`) and none of the lines above is attached (this session has no ntk hooks — a session opened before the plugin was on · a remote session without hooks), send the same message once from Bash — ntk carries it to the recipient's machine, and the hub wakes it for a task or ask: `ntk post --to <id> --from <your name> "<message>"`. `<id>` is the recipient's session id (`local_…` · the `reply-to` of a courier message). Don't use it when the app path works, nor on `did not accept it` (the recipient may have held it).
 - Putting **`[resend]`** at the very front of the first line (`[resend] [task] …`) passes the check. Only with evidence the earlier message didn't arrive.
 - A resend after the recipient session changed (takeover · new session) is not blocked.
 

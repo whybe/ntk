@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "ntk (need-to-know): a message protocol for Claude Code sessions — share only the context needed, only with the session that needs it, only when needed",
-    "version": "0.0.2"
+    "version": "0.0.3"
   },
   "plugins": [
     {

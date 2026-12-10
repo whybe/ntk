@@ -60,7 +60,7 @@ Write 'unverified' for what the records don't confirm. Don't copy message bodies
 | `runtime is an old version (machine config, record values)` | an old runtime version is running — `ntk restart` (if there is no machine config, `ntk migrate` first) |
 | `≠ CLI` | runtime and CLI versions differ — if the CLI is newer, `ntk restart` · if the CLI is older, `ntk upgrade` first (restart starts the executable that was called) |
 | `unlinked` | the relay link couldn't exchange with the other side for over 1 min — tunnel · the other side's runtime |
-| `old version (not link sync 3)` | ntk on the other side is old — no cross-machine state over that link (messages still go) · upgrade both ends together (`ntk upgrade` on the other side) |
+| `old version (not link sync 4)` | ntk on the other side is old — no cross-machine state over that link (messages still go) · upgrade both ends together (`ntk upgrade` on the other side) |
 <!-- /ntk:lines -->
 
 If there is no `relay` line at all, there is no link — to connect a remote, `ntk link add <ssh alias>` (the person decides).

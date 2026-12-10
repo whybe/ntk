@@ -14,9 +14,13 @@
 #   sh scripts/check.sh validate [DIR]     `claude plugin validate --strict` on DIR (default .) with no error or
 #                                          warning, except the bin/ warning (claude.ai refuses bin/ files;
 #                                          Claude Code loads them, and plugins/ntk/bin/ntk is how ntk is found)
+#   sh scripts/check.sh recipe [--list] FILE
+#                                          run, in order, each ```bash block of the Markdown FILE whose fence
+#                                          opens on the line right after a line that is exactly <!-- ci:run -->;
+#                                          stops at the first block that fails (--list: only print the blocks)
 #
 # POSIX sh. Needs grep, find, jq, gzip, cmp, and sha256sum or shasum; `release` also needs curl or wget,
-# `validate` needs claude.
+# `validate` needs claude, `recipe` needs awk.
 # Exit code 0 = all checks passed, 1 = a check failed, 2 = usage error.
 set -eu
 
@@ -42,7 +46,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 }
 
@@ -295,6 +299,70 @@ cmd_validate() {
 	finish "validate $v_dir"
 }
 
+# The recipe mark. Only this HTML comment is allowed in the Markdown files of this repository.
+CI_RUN_MARK="<!-- ci:run -->"
+
+cmd_recipe() {
+	need awk
+	r_list=0
+	if [ "${1:-}" = --list ]; then
+		r_list=1
+		shift
+	fi
+	[ $# -eq 1 ] || usage
+	r_file=$1
+	[ -f "$r_file" ] || die "not a file: $r_file"
+	tmpdir
+	# One file per marked block: $td/1, $td/2, ... A mark that is not alone on its line, is not followed
+	# by a ```bash fence, or whose block never closes is an error.
+	r_n=$(awk -v mark="$CI_RUN_MARK" -v dir="$td" '
+		{ line[NR] = $0 }
+		END {
+			n = 0
+			bad = 0
+			for (i = 1; i <= NR; i++) {
+				if (index(line[i], mark) == 0) continue
+				if (line[i] != mark || line[i + 1] != "```bash") {
+					print "check.sh: misplaced " mark " at line " i > "/dev/stderr"
+					bad = 1
+					continue
+				}
+				j = i + 2
+				while (j <= NR && substr(line[j], 1, 3) != "```") j++
+				if (j > NR) {
+					print "check.sh: block after the mark at line " i " is not closed" > "/dev/stderr"
+					bad = 1
+					continue
+				}
+				n++
+				f = dir "/" n
+				printf "" > f
+				for (k = i + 2; k < j; k++) print line[k] > f
+				close(f)
+			}
+			print n
+			exit bad
+		}' "$r_file") || die "bad recipe marks in $r_file"
+	[ "$r_n" -gt 0 ] || die "no block marked $CI_RUN_MARK in $r_file"
+	r_sh="sh"
+	if command -v bash >/dev/null 2>&1; then
+		r_sh=bash
+	fi
+	r_i=1
+	while [ "$r_i" -le "$r_n" ]; do
+		if [ "$r_list" -eq 1 ]; then
+			cat "$td/$r_i"
+		else
+			sed 's/^/+ /' "$td/$r_i"
+			"$r_sh" -e "$td/$r_i" || die "recipe block $r_i of $r_file failed"
+		fi
+		r_i=$((r_i + 1))
+	done
+	if [ "$r_list" -eq 0 ]; then
+		finish "recipe $r_file ($r_n blocks)"
+	fi
+}
+
 [ $# -ge 1 ] || usage
 cmd=$1
 shift
@@ -305,5 +373,6 @@ tag) cmd_tag "$@" ;;
 assets) cmd_assets "$@" ;;
 release) cmd_release "$@" ;;
 validate) cmd_validate "$@" ;;
+recipe) cmd_recipe "$@" ;;
 *) usage ;;
 esac
