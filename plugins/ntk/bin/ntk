@@ -1,0 +1,380 @@
+#!/bin/sh
+ntk_home="$HOME/.ntk"
+ntk_ok() {
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  ntk_w=$(find -H "$1" -prune \( -perm -020 -o -perm -002 \) 2>/dev/null) || return 1
+  [ -z "$ntk_w" ] || return 1
+  [ -O "$1" ] && return 0
+  ntk_r=$(find -H "$1" -prune -user 0 2>/dev/null) || return 1
+  [ -n "$ntk_r" ]
+}
+ntk_bad() {
+  echo "ntk: wrong owner or permissions on $1 — must be owned by this user or root, with no group or other write (chmod go-w $1)" >&2
+}
+ntk_d=0
+ntk_ok "$ntk_home" || { ntk_d=1; ntk_bad "$ntk_home"; }
+ntk_b=$ntk_d
+[ "$ntk_d" = 0 ] && { ntk_ok "$ntk_home/bin" || { ntk_b=1; ntk_bad "$ntk_home/bin"; }; }
+ntk_c=$ntk_d
+[ "$ntk_d" = 0 ] && { ntk_ok "$ntk_home/config.toml" || { ntk_c=1; ntk_bad "$ntk_home/config.toml"; }; }
+ntk_cb=
+if [ "$ntk_c$ntk_b" = 00 ] && [ -f "$ntk_home/config.toml" ]; then
+  ntk_cb=$(sed -n -e '/^[[:blank:]]*\[/q' -e 's/^[[:blank:]]*ntk_bin[[:blank:]]*=[[:blank:]]*"\([^"\\]*\)"[[:blank:]]*$/\1/p' "$ntk_home/config.toml" 2>/dev/null | head -n 1)
+  case $ntk_cb in "~/"*) ntk_cb="$HOME/${ntk_cb#"~/"}" ;; esac
+  case $ntk_cb in /*) ;; *) ntk_cb= ;; esac
+fi
+ntk_hb=
+[ "$ntk_d$ntk_b" = 00 ] && ntk_hb="$ntk_home/bin/ntk"
+ntk_rv='0.0.2'
+ntk_rb='https://github.com/whybe/ntk/releases/download/v0.0.2/'
+ntk_rs='e8587b2a80e89d7a0a635358d3ca611a8b918e4e6006a00f6407070512b5ce33  ntk-darwin-arm64
+44be7b0a61b5ed1ab8ceca272b47332d757fba9296a7dc540c05ffd7c46d4f04  ntk-darwin-arm64.gz
+909c6d06b57a030897b1d18d6ad57a4f27312682ae0f9088d52baf37702d1e26  ntk-linux-arm64
+c8f78c65b3771c5c28694041e556ab50d3d519b750ad1b4881588536c522e103  ntk-linux-arm64.gz
+cab02e3a2eff03b99e77a42b7c4845462e5187f149e8e73f083a5167a27e8e64  ntk-linux-x64
+7568110e6137311001a05592fd92f371fcbf1b0f54583632ae8c482252966cbe  ntk-linux-x64.gz
+'
+ntk_run="$ntk_home/run"
+ntk_log="$ntk_run/fetch.log"
+ntk_lk="$ntk_run/fetch.lock"
+ntk_t="$ntk_home/bin/ntk"
+ntk_use=
+ntk_why=
+ntk_res=
+ntk_tag=
+ntk_me=$$
+ntk_vok() {
+  case $1 in ''|*[!0-9.]*|.*|*.|*..*) return 1 ;; esac
+  ntk_x=$1
+  ntk_n=0
+  while :; do
+    ntk_p=${ntk_x%%.*}
+    case $ntk_p in 0?*) return 1 ;; esac
+    ntk_n=$((ntk_n + 1))
+    [ "$ntk_x" = "$ntk_p" ] && break
+    ntk_x=${ntk_x#*.}
+  done
+  [ "$ntk_n" = 3 ]
+}
+ntk_vlt() {
+  ntk_vok "$2" || return 1
+  ntk_vok "$1" || return 0
+  ntk_va=$1
+  ntk_vb=$2
+  for ntk_i in 1 2 3; do
+    ntk_p=${ntk_va%%.*}
+    ntk_q=${ntk_vb%%.*}
+    [ "$ntk_p" -lt "$ntk_q" ] && return 0
+    [ "$ntk_p" -gt "$ntk_q" ] && return 1
+    ntk_va=${ntk_va#*.}
+    ntk_vb=${ntk_vb#*.}
+  done
+  return 1
+}
+ntk_vword() {
+  ntk_l=$(printf '%s\n' "$1" | awk 'NF { print; exit }')
+  set -f
+  set -- $ntk_l
+  set +f
+  [ "${1:-}" = ntk ] && [ -n "${2:-}" ] && printf '%s' "$2"
+}
+ntk_lockv() {
+  [ "$3" -ge 2700 ] && { echo steal; return; }
+  if [ -n "$1" ]; then
+    if [ "$2" = 1 ]; then echo busy; else echo steal; fi
+    return
+  fi
+  if [ "$3" -lt 30 ]; then echo busy; else echo steal; fi
+}
+ntk_fails() {
+  [ -f "$1" ] || { echo 0; return; }
+  awk -F '\t' -v v="$2" -v d="$3" 'NF == 5 && $1 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T/ && $5 ~ /^[0-9]+$/ && $2 == v && $5 + 0 == 1 && $4 != "daily-cap" && substr($1, 1, 10) == d { n++ } END { print n + 0 }' "$1" 2>/dev/null || echo 0
+}
+ntk_wstep() {
+  [ "$1" = 1 ] && { echo exec; return; }
+  case $2 in ''|0|3) ;; *) echo 1; return ;; esac
+  if [ "$3" -ge 90 ]; then echo 75; else echo wait; fi
+}
+ntk_same() {
+  [ "$1" = "$2" ] || [ "$1" -ef "$2" ] && return 0
+  ntk_s1=$(cd "${1%/*}" 2>/dev/null && pwd -P) || return 1
+  ntk_s2=$(cd "${2%/*}" 2>/dev/null && pwd -P) || return 1
+  [ "$ntk_s1/${1##*/}" = "$ntk_s2/${2##*/}" ]
+}
+ntk_runs() {
+  [ -n "$(ntk_vword "$("$1" --version 2>/dev/null </dev/null)")" ]
+}
+ntk_due() {
+  ntk_why=dev-bundle
+  ntk_vok "$ntk_rv" && [ -n "$ntk_rs" ] && [ "$ntk_rb" = "https://github.com/whybe/ntk/releases/download/v$ntk_rv/" ] || return 1
+  ntk_why=custom-bin
+  [ -n "${NTK_BIN:-}" ] && return 1
+  [ -n "$ntk_cb" ] && ! ntk_same "$ntk_cb" "$ntk_t" && return 1
+  ntk_why=not-installed
+  grep -Fq '"ntk@need-to-know"' "${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins}/installed_plugins.json" 2>/dev/null || return 1
+  ntk_why=dirs
+  [ "$ntk_d$ntk_b" = 00 ] || return 1
+  if [ -e "$ntk_t" ] || [ -L "$ntk_t" ]; then
+    ntk_v=
+    ntk_ok "$ntk_t" && ntk_v=$(ntk_vword "$("$ntk_t" --version 2>/dev/null </dev/null)")
+    if [ -z "$ntk_v" ]; then
+      ntk_why=broken
+    elif ntk_vlt "$ntk_v" "$ntk_rv"; then
+      ntk_why=older
+    elif [ "$ntk_v" = "$ntk_rv" ]; then
+      ntk_why=current
+      return 1
+    else
+      ntk_why=newer
+      return 1
+    fi
+  else
+    ntk_why=bun-global
+    ntk_g="$HOME/.bun/bin/ntk"
+    [ -f "$ntk_g" ] && [ -x "$ntk_g" ] && ntk_ok "$ntk_g" 2>/dev/null && ntk_runs "$ntk_g" && return 1
+    ntk_why=missing
+  fi
+  if [ "$(ntk_fails "$ntk_log" "$ntk_rv" "$(date -u +%Y-%m-%d)")" -ge 3 ]; then
+    ntk_why=daily-cap
+    return 1
+  fi
+  return 0
+}
+ntk_skipx() {
+  case $ntk_why in
+    current|newer|bun-global) return 0 ;;
+    custom-bin) [ -n "$ntk_use" ] && return 0 ;;
+  esac
+  return 1
+}
+ntk_arch() {
+  set -f
+  set -- $(uname -sm 2>/dev/null)
+  set +f
+  case ${1:-}:${2:-} in
+    Darwin:arm64|Darwin:aarch64) echo darwin-arm64 ;;
+    Linux:x86_64|Linux:amd64) echo linux-x64 ;;
+    Linux:aarch64|Linux:arm64) echo linux-arm64 ;;
+  esac
+}
+ntk_sum() {
+  printf '%s\n' "$ntk_rs" | awk -v n="$1" '$1 ~ /^[0-9a-fA-F]+$/ && length($1) == 64 && ($2 == n || $2 == "*" n) { print tolower($1); exit }'
+}
+ntk_hash() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi 2>/dev/null | awk '{ print tolower($1); exit }'
+}
+ntk_get() {
+  if command -v curl >/dev/null 2>&1; then
+    if [ -n "${NTK_RELEASE_BASE:-}" ]; then
+      curl -fsSL --tlsv1.2 --retry 2 --max-time 600 -o "$2" "$1"
+    else
+      curl -fsSL --proto '=https' --tlsv1.2 --retry 2 --max-time 600 -o "$2" "$1"
+    fi
+    case $? in 0) return 0 ;; 28) return 2 ;; *) return 1 ;; esac
+  fi
+  command -v wget >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1 || return 9
+  timeout 1800 wget -q -T 600 -O "$2" "$1"
+  case $? in 0) return 0 ;; 124) return 2 ;; *) return 1 ;; esac
+}
+ntk_logl() {
+  [ -d "$ntk_run" ] || return 0
+  if [ -f "$ntk_log" ] && [ "$(($(wc -c <"$ntk_log")))" -gt 1048576 ]; then
+    tail -c 524288 "$ntk_log" | sed 1d >"$ntk_log.t-$ntk_me" && mv -f "$ntk_log.t-$ntk_me" "$ntk_log"
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${ntk_rv:--}" "${ntk_tag:--}" "$1" "$2" >>"$ntk_log"
+}
+ntk_end() {
+  ntk_res=$1
+  case $1 in placed|current) ntk_x=0 ;; busy) ntk_x=3 ;; *) ntk_x=1 ;; esac
+  ntk_logl "$1" "$ntk_x"
+  [ "$ntk_x" = 1 ] && echo "ntk: could not fetch the executable ($1) — see ~/.ntk/run/fetch.log · by hand: unpack ntk-<target>.gz from the release and run ./ntk-<target> upgrade --from <dir>" >&2
+  return "$ntk_x"
+}
+ntk_pidok() {
+  case $1 in [1-9]*) case $1 in *[!0-9]*) return 1 ;; esac ;; *) return 1 ;; esac
+}
+ntk_mtime() {
+  stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null
+}
+ntk_stale() {
+  ntk_lp=$(cat "$ntk_lk" 2>/dev/null || cat "$ntk_lk/pid" 2>/dev/null)
+  ntk_pidok "$ntk_lp" || ntk_lp=
+  ntk_la=0
+  [ -n "$ntk_lp" ] && kill -0 "$ntk_lp" 2>/dev/null && ntk_la=1
+  ntk_m=$(ntk_mtime "$ntk_lk") || return 0
+  [ "$(ntk_lockv "$ntk_lp" "$ntk_la" "$(($(date +%s) - ntk_m))")" != busy ]
+}
+ntk_excl() {
+  ( set -C; printf '%s
+' "${2:-}" >"$1" ) 2>/dev/null
+}
+ntk_lock() {
+  ntk_sl="$ntk_lk.steal"
+  if ! ntk_excl "$ntk_sl"; then
+    ntk_m=$(ntk_mtime "$ntk_sl") && [ "$(($(date +%s) - ntk_m))" -ge 60 ] && rm -rf "$ntk_sl"
+    ntk_excl "$ntk_sl" || return 1
+  fi
+  ntk_r=1
+  if ntk_excl "$ntk_lk" "$ntk_me"; then
+    ntk_r=0
+  elif ntk_stale; then
+    rm -rf "$ntk_lk"
+    ntk_excl "$ntk_lk" "$ntk_me" && ntk_r=0
+  fi
+  rm -f "$ntk_sl"
+  return "$ntk_r"
+}
+ntk_unlock() {
+  [ "$(cat "$ntk_lk" 2>/dev/null)" = "$ntk_me" ] && rm -f "$ntk_lk"
+}
+ntk_sweep() {
+  for ntk_f in "$ntk_home"/releases/v*/*.part-* "$ntk_home"/bin/ntk.new-* "$ntk_run"/fetch.rc-*; do
+    [ -e "$ntk_f" ] || continue
+    ntk_p=${ntk_f##*-}
+    ntk_pidok "$ntk_p" || continue
+    kill -0 "$ntk_p" 2>/dev/null || rm -f "$ntk_f"
+  done
+}
+ntk_fetch() {
+  ntk_me=$(exec sh -c 'echo "$PPID"')
+  ntk_tag=
+  umask 077
+  mkdir -p "$ntk_run" 2>/dev/null || return 1
+  if ! ntk_lock; then
+    ntk_end busy
+    return
+  fi
+  ntk_sweep
+  if ! ntk_due; then
+    ntk_unlock
+    ntk_skipx
+    return
+  fi
+  ntk_fetch_locked "${1:-}"
+  ntk_x=$?
+  ntk_unlock
+  return "$ntk_x"
+}
+ntk_fetch_locked() {
+  ntk_tag=$(ntk_arch)
+  [ -n "$ntk_tag" ] || { ntk_end unknown-arch; return; }
+  ntk_wg=$(ntk_sum "ntk-$ntk_tag.gz")
+  ntk_wb=$(ntk_sum "ntk-$ntk_tag")
+  [ -n "$ntk_wg" ] && [ -n "$ntk_wb" ] || { ntk_end no-sums; return; }
+  ntk_base=${NTK_RELEASE_BASE:-$ntk_rb}
+  case $ntk_base in https://*) ;; file://*) [ -n "${NTK_RELEASE_BASE:-}" ] || { ntk_end bad-url; return; } ;; *) ntk_end bad-url; return ;; esac
+  case $ntk_base in *[[:space:]]*) ntk_end bad-url; return ;; esac
+  case $ntk_base in */) ;; *) ntk_base="$ntk_base/" ;; esac
+  command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || { ntk_end no-hasher; return; }
+  ntk_rd="$ntk_home/releases/v$ntk_rv"
+  mkdir -p "$ntk_rd" 2>/dev/null || { ntk_end download-failed; return; }
+  ntk_gz="$ntk_rd/ntk-$ntk_tag.gz"
+  ntk_part="$ntk_gz.part-$ntk_me"
+  ntk_get "$ntk_base"ntk-"$ntk_tag".gz "$ntk_part"
+  case $? in
+    0) ;;
+    9) rm -f "$ntk_part"; ntk_end no-downloader; return ;;
+    2) rm -f "$ntk_part"; ntk_end timeout; return ;;
+    *) rm -f "$ntk_part"; ntk_end download-failed; return ;;
+  esac
+  [ "$(ntk_hash "$ntk_part")" = "$ntk_wg" ] || { rm -f "$ntk_part"; ntk_end gz-mismatch; return; }
+  mv -f "$ntk_part" "$ntk_gz" || { rm -f "$ntk_part"; ntk_end download-failed; return; }
+  mkdir -p "$ntk_home/bin" 2>/dev/null || { ntk_end unpack-failed; return; }
+  ntk_new="$ntk_t.new-$ntk_me"
+  gzip -dc "$ntk_gz" >"$ntk_new" 2>/dev/null && chmod 755 "$ntk_new" || { rm -f "$ntk_new"; ntk_end unpack-failed; return; }
+  [ "$(ntk_hash "$ntk_new")" = "$ntk_wb" ] || { rm -f "$ntk_new"; ntk_end bin-mismatch; return; }
+  case $("$ntk_new" --version 2>/dev/null </dev/null | awk 'NF { print; exit }') in
+    "ntk $ntk_rv "*) ;;
+    *) rm -f "$ntk_new"; ntk_end bad-version; return ;;
+  esac
+  mv -f "$ntk_new" "$ntk_t" || { rm -f "$ntk_new"; ntk_end place-failed; return; }
+  "$ntk_t" serve --after-fetch "$ntk_rv" ${1:+"$1"} </dev/null
+  for ntk_f in "$ntk_home"/releases/v*; do
+    case ${ntk_f##*/} in "v$ntk_rv") continue ;; esac
+    printf '%s\n' "${ntk_f##*/}" | grep -Eq '^v[0-9]+[.][0-9]+[.][0-9]+$' && rm -rf "$ntk_f"
+  done
+  ntk_end placed
+}
+ntk_bg() {
+  (umask 077 && mkdir -p "$ntk_run") 2>/dev/null || return 1
+  (
+    trap '' HUP
+    umask 077
+    exec </dev/null >>"$ntk_log" 2>&1
+    ntk_fetch
+  ) &
+}
+ntk_wait() {
+  ntk_due || { ntk_skipx; return; }
+  ntk_w0=$(date +%s)
+  while :; do
+    ntk_fetch "${1:-}"
+    ntk_x=$?
+    [ "$ntk_x" = 3 ] || return "$ntk_x"
+    [ "$(($(date +%s) - ntk_w0))" -ge 600 ] && return 3
+    sleep 2
+  done
+}
+ntk_find() {
+  ntk_use=
+  for c in "$ntk_cb" "${NTK_BIN:-}" "$ntk_hb" "$HOME/.bun/bin/ntk"; do # ntk:order
+    [ -n "$c" ] && [ -f "$c" ] && [ -x "$c" ] || continue
+    [ "$c" -ef "$0" ] && continue
+    ntk_ok "$c" || { echo "ntk: skipped $c — wrong owner or permissions (must be owned by this user or root, with no group or other write)" >&2; continue; }
+    ntk_use=$c
+    return 0
+  done
+  return 1
+}
+if [ "${1:-}" = --shim-fetch ]; then
+  ntk_find 2>/dev/null
+  case ${2:-} in
+    --check) ntk_due && exit 0; exit 1 ;;
+    --wait)
+      case ${3:-} in ''|--no-init) ;; *) exit 2 ;; esac
+      ntk_wait "${3:-}"
+      exit ;;
+    '') ntk_due && ntk_bg; exit 0 ;;
+  esac
+  exit 2
+fi
+ntk_find
+if [ -n "$0" ] && ntk_due; then
+  if [ -n "$ntk_use" ]; then
+    ntk_bg
+    exec "$ntk_use" "$@"
+  fi
+  (umask 077 && mkdir -p "$ntk_run") 2>/dev/null
+  ntk_rc="$ntk_run/fetch.rc-$$"
+  rm -f "$ntk_rc"
+  (
+    trap '' HUP
+    umask 077
+    exec </dev/null >>"$ntk_log" 2>&1
+    ntk_fetch
+    echo "$?" >"$ntk_rc"
+  ) &
+  ntk_w0=$(date +%s)
+  while :; do
+    ntk_ce=$(cat "$ntk_rc" 2>/dev/null)
+    ntk_te=0
+    [ -f "$ntk_t" ] && [ -x "$ntk_t" ] && ntk_ok "$ntk_t" 2>/dev/null && ntk_te=1
+    ntk_st=$(ntk_wstep "$ntk_te" "$ntk_ce" "$(($(date +%s) - ntk_w0))")
+    case $ntk_st in
+      exec) break ;;
+      wait) sleep 1 ;;
+      75)
+        echo "ntk: fetching — try again shortly" >&2
+        exit "$ntk_st" ;;
+      *)
+        ntk_res=$(awk -F '\t' 'NF == 5 { r = $4 } END { print r }' "$ntk_log" 2>/dev/null)
+        echo "ntk: could not fetch the executable ($ntk_res) — see ~/.ntk/run/fetch.log · by hand: unpack ntk-<target>.gz from the release and run ./ntk-<target> upgrade --from <dir>" >&2
+        exit "$ntk_st" ;;
+    esac
+  done
+  rm -f "$ntk_rc"
+  ntk_find
+fi
+[ -n "$ntk_use" ] && exec "$ntk_use" "$@"
+echo "ntk: executable not found (config.toml ntk_bin · NTK_BIN · ~/.ntk/bin/ntk · ~/.bun/bin/ntk) — from a downloaded release file run ./ntk-<platform> upgrade --from <dir> (for a remote, ntk remote setup on the hub) · elsewhere, set NTK_BIN=<path>" >&2
+exit 127

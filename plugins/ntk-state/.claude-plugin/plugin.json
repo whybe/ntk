@@ -1,0 +1,9 @@
+{
+  "name": "ntk-state",
+  "version": "0.0.2",
+  "description": "need-to-know — reports session state (session.state) to the runtime · Claude Code 2.1.334+ · use with ntk",
+  "author": {
+    "name": "whybe"
+  },
+  "license": "MIT"
+}

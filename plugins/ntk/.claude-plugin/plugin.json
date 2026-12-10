@@ -1,0 +1,10 @@
+{
+  "name": "ntk",
+  "version": "0.0.2",
+  "description": "need-to-know — sessions share only the context they need, only with the session that needs it, only when needed (hook module)",
+  "author": {
+    "name": "whybe"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

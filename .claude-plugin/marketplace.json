@@ -1,0 +1,22 @@
+{
+  "name": "need-to-know",
+  "owner": {
+    "name": "whybe"
+  },
+  "metadata": {
+    "description": "ntk (need-to-know): a message protocol for Claude Code sessions — share only the context needed, only with the session that needs it, only when needed",
+    "version": "0.0.2"
+  },
+  "plugins": [
+    {
+      "name": "ntk",
+      "source": "./plugins/ntk",
+      "description": "need-to-know app mod plugin (hook module) — the ntk message protocol between Claude Code sessions · loads on Claude Code 2.1.330+"
+    },
+    {
+      "name": "ntk-state",
+      "source": "./plugins/ntk-state",
+      "description": "ntk add-on — reports session state (session.state) to the runtime's presence · Claude Code 2.1.334+ (older versions skip only this plugin)"
+    }
+  ]
+}
