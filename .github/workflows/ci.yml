@@ -1,0 +1,67 @@
+# Checks the published tree on every push to main and on pull requests.
+# Every commit here is made by the release pipeline; this workflow checks it independently.
+# It does not run on assets/v* branches (see release.yml) and needs no secrets.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: claude plugin validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISABLE_AUTOUPDATER: "1"
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
+      # check.sh validate allows one warning: claude.ai refuses bin/ files, Claude Code loads them.
+      - name: Validate the marketplace and both plugins
+        run: |
+          claude --version
+          sh scripts/check.sh validate .
+          sh scripts/check.sh validate plugins/ntk
+          sh scripts/check.sh validate plugins/ntk-state
+
+  check:
+    name: hangul, checksums, version
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No Hangul in the tree
+        run: sh scripts/check.sh hangul .
+      - name: Checksums embedded in the hook bundle and the shim, versions agree
+        run: sh scripts/check.sh tree .
+      - name: Plugin version has its tag
+        run: |
+          version=$(jq -r .version plugins/ntk/.claude-plugin/plugin.json)
+          git fetch --no-tags --depth=1 origin "+refs/tags/v$version:refs/tags/v$version"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            sh scripts/check.sh tag --at-head
+          else
+            sh scripts/check.sh tag
+          fi
+      # main moves only after the Release is published, so its files must already be there.
+      - name: Release files match plugins/ntk/SHA256SUMS
+        if: github.event_name == 'push'
+        run: sh scripts/check.sh release
+
+  # The install recipe job (run the marked commands of llms-install.md in a clean container)
+  # is added together with llms-install.md.

@@ -1,0 +1,130 @@
+# Publishes GitHub Release v<version> from a pushed assets/v<version> branch.
+#
+# The release pipeline pushes tag v<version> on the release commit C, then a commit A on top of C
+# that adds only assets/ (ntk-<platform>.gz for three platforms and SHA256SUMS) to the branch
+# assets/v<version>. This workflow checks that A sits on the tag and that every file matches the
+# SHA256SUMS committed in the plugin at the tag, then attaches the files to Release v<version>,
+# publishes it, and deletes the branch. Binaries never reach main or the tag.
+#
+# Safe to run again, and safe when runs overlap or are dropped by concurrency: a draft Release is
+# rebuilt from scratch, a published one is only checked, and the branch is deleted only if unchanged.
+# Only this job can write, and only with its own GITHUB_TOKEN. Rulesets keep that token away
+# from main and v* tags, so it can create Releases, upload files and delete assets/* branches.
+name: release
+
+on:
+  push:
+    branches: ["assets/v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'whybe/ntk' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Read the version from the branch name
+        run: |
+          version=${BRANCH#assets/v}
+          if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::branch $BRANCH is not assets/v<MAJOR.MINOR.PATCH>"
+            exit 1
+          fi
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+          echo "TAG=v$version" >>"$GITHUB_ENV"
+
+      - name: The branch adds only assets/ on top of the tag
+        run: |
+          git fetch --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"
+          tag_commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          parents=$(git rev-list --parents -n 1 HEAD)
+          if [ "$parents" != "$(git rev-parse HEAD) $tag_commit" ]; then
+            echo "::error::HEAD must have exactly one parent, the commit of tag $TAG ($tag_commit); got: $parents"
+            exit 1
+          fi
+          outside=$(git diff --name-only "$tag_commit" HEAD | grep -v '^assets/' || true)
+          if [ -n "$outside" ]; then
+            echo "::error::the branch changes files outside assets/:"
+            echo "$outside"
+            exit 1
+          fi
+          plugin_version=$(jq -r .version plugins/ntk/.claude-plugin/plugin.json)
+          if [ "$plugin_version" != "$VERSION" ]; then
+            echo "::error::plugin version $plugin_version at the tag does not match branch $BRANCH"
+            exit 1
+          fi
+
+      - name: Files match the checksums committed at the tag
+        run: |
+          git show "$TAG:plugins/ntk/SHA256SUMS" >"$RUNNER_TEMP/SHA256SUMS"
+          sh scripts/check.sh tree .
+          sh scripts/check.sh assets assets "$RUNNER_TEMP/SHA256SUMS"
+
+      - name: Create or check Release
+        run: |
+          if gh release view "$TAG" --json isDraft --jq .isDraft >"$RUNNER_TEMP/state" 2>"$RUNNER_TEMP/err"; then
+            state=$(cat "$RUNNER_TEMP/state")
+          elif grep -q 'release not found' "$RUNNER_TEMP/err"; then
+            state=none
+          else
+            cat "$RUNNER_TEMP/err" >&2
+            exit 1
+          fi
+          echo "Release $TAG: draft=$state"
+
+          if [ "$state" = true ]; then
+            # A run stopped halfway. Start over so no stale file stays attached.
+            gh release delete "$TAG" --yes
+            state=none
+          fi
+
+          if [ "$state" = none ]; then
+            gh release create "$TAG" --verify-tag --draft \
+              --title "ntk $VERSION" \
+              --notes "ntk $VERSION. The plugin downloads the file for its platform and checks it against plugins/ntk/SHA256SUMS at tag $TAG." \
+              assets/SHA256SUMS assets/ntk-*.gz
+          fi
+
+          # Check what is attached before publishing, and again for a Release published by an earlier run.
+          rm -rf "$RUNNER_TEMP/attached"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/attached"
+          sh scripts/check.sh assets "$RUNNER_TEMP/attached" "$RUNNER_TEMP/SHA256SUMS"
+
+          if [ "$state" = none ]; then
+            gh release edit "$TAG" --draft=false
+          fi
+
+      # Concurrency does not queue: a running job finishes, and of the waiting ones only the newest
+      # survives. So the branch may already be gone, or may have been pushed again after this run
+      # started; delete it only while it still points at the commit this run checked.
+      - name: Delete the assets branch
+        run: |
+          if ! head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha 2>"$RUNNER_TEMP/err"); then
+            if grep -q 'Not Found' "$RUNNER_TEMP/err"; then
+              echo "Branch $BRANCH is already deleted."
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/err" >&2
+            exit 1
+          fi
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "Branch $BRANCH now points at $head, not $GITHUB_SHA; leaving it for the run of that push."
+            exit 0
+          fi
+          gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH"
