@@ -4,6 +4,57 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.0.6 — 2026-12-11
+
+### Action needed
+
+- Update from 0.0.5. Updating straight from 0.0.4 is not supported and was not tested; the marketplace has no way to stop at 0.0.5 on the way.
+- Update linked machines together, the hub (this computer) first: the transport between machines changed, so a 0.0.5 remote does not link (see Compatibility). Remotes listed in `[[auto_remote]]` are then updated by the hub on its own. For the other remotes, a session first updates the plugins on the remote (`claude plugin update ntk@need-to-know` and `ntk-state@need-to-know` in the scope they were installed; `ntk remote setup` alone keeps an already installed older plugin), then runs `ntk remote setup <ssh alias>` again with the same arguments as the first time.
+- You don't need to link again. Old fields left on link entries in the machine config (`port`, `token_file`, `tunnel`) are not read and print one warning line; you can delete them and the old token files `~/.ntk/links/<name>.token` (`ntk link remove` and `ntk link add --force` also clean up an old token file).
+- After updating, reopen sessions that were already open (or run `/reload-plugins`). Sessions opened with the 0.0.5 plugin keep sending messages and running hooks, but their runtime check no longer gets an answer, so they may run `ntk serve --ensure` every minute until reopened (seen with a simulated engine; not confirmed in the real app).
+- If the top level (machine section) of `~/.ntk/config.toml` has a `token_file` line, remove it. It is no longer read; ntk prints one warning line.
+
+### What you'll notice
+
+- When Claude Code is newer than the version ntk was last checked on, the panel shows a dim line under its top line: `Claude <version> · ntk checked <version>`. ntk keeps working as before; the line only says that version hasn't been checked yet. The status line doesn't show it.
+- Machines now link over the stdin and stdout of one ssh command instead of ssh port forwarding (`ssh -R`) plus a link token: the hub runtime runs `ssh <alias> .ntk/bin/ntk bridge --stdio`, and `ntk bridge` on the remote connects it to the remote runtime's socket. Authentication is your ssh key only, and there is no link port to pick, so OS users on one host can't collide on one.
+- `ntk link add` no longer takes `--no-tunnel` or `--port` (it stops with "removed in 0.0.6"). The `linked:` line and the link lines of `ntk status` (`relay pod (hub) · linked …`) no longer show a link port.
+- If a remote runs an older ntk without the ssh bridge (0.0.5), `ntk status` and the panel show `remote needs upgrade` under its link line; the hub keeps retrying quietly, with gaps growing up to one minute, and links as soon as the remote is updated. The machine config line of `ntk remote check` is ✗ too, and `ntk link add` stops and asks to update the remote first.
+- If ssh stalls without closing (an unresponsive network or a stopped process), the hub drops it after 45 seconds and connects again.
+- The local API listens only on a Unix socket; ntk no longer opens a TCP port (`127.0.0.1:<port>`). Each OS user on a host runs their own runtime, and users with the same `port` value no longer reach each other. One runtime per user is held by the lock file `~/.ntk/run/<port>.lock`.
+- Socket place: `~/.ntk/run/<port>.sock`. If ntk can't bind there (for example something that is not a socket is in the way), it binds in `$XDG_RUNTIME_DIR/ntk/` or `/tmp/ntk-<uid>/` (a 0700 folder only you use). If the home path is long, it also binds in that short place. When the runtime binds a short place it writes it to `~/.ntk/run/<port>.pid`; the CLI, plugin and panel follow it only if that folder is yours.
+- `ntk init` no longer picks a port: it uses 47600 (or `--port`).
+- When you don't give a name (`--machine`, or `machine` in the list), `ntk remote setup` and auto remote name a new remote machine `<host>-<user>` if its host name is already used by another remote user on this hub, another entry in the allow list, or the hub itself. Machines already linked keep their names.
+- `token_file` (the local API token) is gone. If it is set, ntk prints one warning line.
+- New optional `[[auto_remote]]` field `claude_keep`: for a remote that keeps `~/.claude` in a volume folder (for example `/workspace/.claude`), name that folder. When a restart removes the `~/.claude` link, this computer's runtime places the link again, and the claude, install records and sign-in inside it come back as they were. If `~/.claude` is already a real folder, it is not moved; `ntk status` shows it as needing a person.
+- When auto remote can't reach a remote over ssh, `ntk status` and the panel say why: the address or port may have changed (common after a restart), the host key changed, or the key was not accepted. ntk does not change ssh config; once a person fixes `~/.ssh/config` or `known_hosts`, it retries soon.
+
+### Fixed
+
+- When the hub delivered a task or question on behalf of a remote sender, its result (`handed`) could be missing from the record if the receiving session recorded the message before the delivering session confirmed the send. The hub now records it as `delivered` once it sees the receipt.
+- When a remote session started by a Mac session sent a note to a Mac session and the recipient held it while idle, the sender saw only the app's "not delivered" and could send it again, so it was recorded and attached twice. The sender now gets the line saying the recipient held it and not to resend. The same applies the other way: a Mac session replying to an idle remote session (for example to the `reply-to` of a message the hub delivered).
+- When two OS users installed ntk on one host, the second user's install wrote the first user's runtime port (47600) and said the runtime was running — the second user had no runtime. ntk no longer uses a TCP port, so both users run their own runtime with the same `port`. If you already changed your port, you can leave it.
+- On a slow machine (for example a remote that keeps its store on a network volume), `ntk serve --ensure`, `ntk restart` and `ntk remote setup` could end with "could not start" when the runtime started but did not answer within 3 seconds (the runtime came up soon after). They now wait up to 5 seconds while the runtime they started is still running.
+
+### Compatibility
+
+- The plugins now state the Claude Code versions they need in `plugin.json` (`engines`): ntk 2.1.330 or later, ntk-state 2.1.334 or later. There is no upper limit, so a newer Claude Code doesn't turn ntk off.
+- On a machine where a 0.0.5 runtime is still running, 0.0.6 `ntk serve --ensure` recognizes it and tells you to run `ntk restart`. If a 0.0.5 runtime that could not open its socket (long home path, TCP only) is running, 0.0.6 does not start and logs `ntk restart`; `ntk restart` stops that runtime and starts 0.0.6.
+- Each fix works only when the machines involved are on 0.0.6: the `handed` record needs the hub on 0.0.6, and the "recipient held it" line needs both the sending and the receiving machine on 0.0.6 (0.0.5 and 0.0.6 machines don't link, so no record crosses between them).
+- Add `claude_keep` only after `ntk --version` on that machine shows 0.0.6 and its open sessions were reopened. ntk 0.0.5 rejects the unknown field as a config error: its runtime does not start, and sessions still running the 0.0.5 plugin turn ntk off. The plugin can update before the binary does. Remove it before going back to 0.0.5.
+- 0.0.6 hub with a 0.0.5 remote: they don't link (the remote has no `ntk bridge`). The hub shows `remote needs upgrade` and keeps retrying, with gaps growing up to one minute; remotes in `[[auto_remote]]` are updated by auto remote, the others by updating the plugins on the remote and then `ntk remote setup` (see Action needed).
+- 0.0.5 hub with a 0.0.6 remote (the remote updated first): they don't link either — the 0.0.5 hub waits for the old tunnel the 0.0.6 remote no longer opens, and neither side shows why. Update the hub first. The app still carries messages; only cross-machine records and the member table are missing until then.
+- Running alongside 0.0.4 is not supported.
+
+### Known issues
+
+- Not confirmed yet: how Claude Code applies the `engines` range of the plugins on older versions or preview builds.
+- Not confirmed yet: whether the ssh bridge works over RunPod's proxy ssh (`<pod>-<n>@ssh.runpod.io`; it needs command execution and clean stdin and stdout), and whether a hub runtime started by launchd can use your ssh key for the bridge.
+- Not confirmed yet: whether, in the real app, 0.0.5 plugin sessions run `ntk serve --ensure` every minute after the update (seen only with a simulated engine); the `/tmp/ntk-<uid>` place on pods (containers); whether the lock (`flock`) works when `~/.ntk` is on a network volume (pod `--keep`). If it does not, ntk takes the lock at `/tmp/ntk-<uid>/<port>.lock` instead and logs one line.
+- If the receiving machine's record reaches the sender after the short re-check that follows "not delivered", the sender still sees only "not delivered". Don't resend a note that came back "not delivered".
+- Not confirmed yet: how 0.0.5 and 0.0.6 machines behave together on real machines. The Compatibility notes above come from tests.
+- Not confirmed yet: whether a real RunPod pod links again by itself after a restart with only `keep` and `claude_keep` set. So far this is tested with a fake ssh only.
+
 ## 0.0.5 — 2026-12-11
 
 ### Action needed

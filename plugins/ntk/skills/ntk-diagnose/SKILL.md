@@ -56,11 +56,12 @@ Write 'unverified' for what the records don't confirm. Don't copy message bodies
 | `writable by group or others` | permissions on the machine config · `~/.ntk` are too wide — the config is not read (exit code 1) · the `chmod go-w` in the line |
 | `nor root` | the machine config · `~/.ntk` has another owner — the config is not read (exit code 1) · `chown` |
 | `token file is readable by other users` | token file permissions are too wide (the command still runs) — the `chmod 600` in the line |
-| `no local API socket` | the runtime couldn't open its socket `~/.ntk/run/<port>.sock` and runs on TCP only — without `token_file`, other users on this host can reach it · the reason is in the `ntk serve` lines of `ntk logs` (no HOME · HOME path too long · `~/.ntk/run` owned by another user · something other than your socket at that path · bind failed); fixing it is the person's decision |
+| `token_file is no longer used` | an old machine-level `token_file` line is left in `~/.ntk/config.toml` — it is not read (the local API is only a Unix socket in your own folder) · deleting the line is the person's decision |
 | `old config ignored` | an old `.ntk.toml` is left — not read · show it with `ntk migrate --dry-run`; moving it is the person's decision |
 | `runtime is an old version (machine config, record values)` | an old runtime version is running — `ntk restart` (if there is no machine config, `ntk migrate` first) |
 | `≠ CLI` | runtime and CLI versions differ — if the CLI is newer, `ntk restart` · if the CLI is older, `ntk upgrade` first (restart starts the executable that was called) |
-| `unlinked` | the relay link couldn't exchange with the other side for over 1 min — tunnel · the other side's runtime |
+| `unlinked` | the relay link couldn't exchange with the other side for over 1 min — the ssh bridge (the hub runtime's `ssh … ntk bridge --stdio` child: ssh address · key) · the other side's runtime |
+| `remote needs upgrade` | the remote ntk doesn't know the ssh bridge (0.0.5 or older) or has no executable — the hub keeps retrying (gaps grow up to one minute) and links once the remote is upgraded · upgrade linked machines together: update the plugins on the remote first (`claude plugin update ntk@need-to-know` and `ntk-state@need-to-know` in their scope), then `ntk remote setup <ssh alias>` (with `[[auto_remote]]` the hub does it on its own) |
 | `old version (not link sync 4)` | ntk on the other side is old — no cross-machine state over that link (messages still go) · upgrade both ends together (`ntk upgrade` on the other side) |
 <!-- /ntk:lines -->
 
