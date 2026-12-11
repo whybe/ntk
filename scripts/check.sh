@@ -4,6 +4,13 @@
 #
 #   sh scripts/check.sh hangul [DIR]       no Hangul character in any file or file name under DIR
 #                                          (default .; .git is skipped)
+#   sh scripts/check.sh links [DIR]        no link to the private development repository: its owner/name in any
+#                                          file or file name, or a bare #<number> issue reference in a Markdown
+#                                          file at the top of DIR (default .; .git is skipped)
+#   sh scripts/check.sh notes VERSION [FILE]
+#                                          print the section '## VERSION ...' of FILE (default CHANGELOG.md):
+#                                          the lines up to the next '## ' line, without leading and trailing
+#                                          blank lines; fails if there is no such section or it is empty
 #   sh scripts/check.sh tree [DIR]         plugin versions agree, plugins/ntk/SHA256SUMS is well formed,
 #                                          and every line of it is embedded in the hook bundle and the shim
 #   sh scripts/check.sh tag [--at-head]    tag v<version> exists (with --at-head: and is HEAD)
@@ -20,7 +27,7 @@
 #                                          stops at the first block that fails (--list: only print the blocks)
 #
 # POSIX sh. Needs grep, find, jq, gzip, cmp, and sha256sum or shasum; `release` also needs curl or wget,
-# `validate` needs claude, `recipe` needs awk.
+# `validate` needs claude, `recipe` and `notes` need awk.
 # Exit code 0 = all checks passed, 1 = a check failed, 2 = usage error.
 set -eu
 
@@ -46,7 +53,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 }
 
@@ -142,6 +149,60 @@ cmd_hangul() {
 		printf '%s\n' "$h_hits" | head -n 50 >&2
 	fi
 	finish hangul
+}
+
+# The private development repository, written in two pieces so this script never contains it.
+private_repo() {
+	printf '%s/%s' whybe "need-to-know"
+}
+
+cmd_links() {
+	l_dir=${1:-.}
+	[ -d "$l_dir" ] || die "not a directory: $l_dir"
+	l_repo=$(private_repo)
+	# Names relative to DIR: the path to DIR itself is not part of the tree.
+	l_names=$(cd "$l_dir" && find . -name .git -prune -o -print | grep -i -F -e "$l_repo" || true)
+	if [ -n "$l_names" ]; then
+		err "the private repository in file names:"
+		printf '%s\n' "$l_names" | head -n 50 >&2
+	fi
+	l_hits=$(find "$l_dir" -name .git -prune -o -type f -exec grep -a -n -i -F -e "$l_repo" /dev/null {} + |
+		cut -d : -f 1,2 || true)
+	if [ -n "$l_hits" ]; then
+		err "the private repository in file contents (file:line):"
+		printf '%s\n' "$l_hits" | head -n 50 >&2
+	fi
+	# A bare #<number> not after & (an HTML character reference) and not followed by a word character or '-'
+	# (a heading link such as #2-install).
+	l_refs=$(find "$l_dir" -maxdepth 1 -type f -name '*.md' -exec grep -a -n -E \
+		-e '(^|[^&])#[0-9]+([^0-9A-Za-z_-]|$)' /dev/null {} + | cut -d : -f 1,2 || true)
+	if [ -n "$l_refs" ]; then
+		err "bare #<number> references in top-level Markdown files (file:line):"
+		printf '%s\n' "$l_refs" | head -n 50 >&2
+	fi
+	finish links
+}
+
+cmd_notes() {
+	[ $# -ge 1 ] && [ $# -le 2 ] || usage
+	n_ver=$1
+	n_file=${2:-CHANGELOG.md}
+	need awk
+	[ -f "$n_file" ] || die "not a file: $n_file"
+	# Same rule as changelogSection in the source repository: the heading is '## VERSION' or starts
+	# with '## VERSION '; the body ends before the next line that starts with '## '.
+	awk -v head="## $n_ver" '
+		found == 0 && ($0 == head || index($0, head " ") == 1) { found = 1; next }
+		found == 1 && substr($0, 1, 3) == "## " { exit }
+		found == 1 { line[++n] = $0 }
+		END {
+			first = 1
+			while (first <= n && line[first] ~ /^[ \t\r]*$/) first++
+			last = n
+			while (last >= first && line[last] ~ /^[ \t\r]*$/) last--
+			if (first > last) exit 1
+			for (i = first; i <= last; i++) print line[i]
+		}' "$n_file" || die "no section for $n_ver in $n_file"
 }
 
 cmd_tree() {
@@ -368,6 +429,8 @@ cmd=$1
 shift
 case $cmd in
 hangul) cmd_hangul "$@" ;;
+links) cmd_links "$@" ;;
+notes) cmd_notes "$@" ;;
 tree) cmd_tree "$@" ;;
 tag) cmd_tag "$@" ;;
 assets) cmd_assets "$@" ;;

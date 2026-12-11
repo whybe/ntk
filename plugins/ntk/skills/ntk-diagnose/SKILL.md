@@ -56,6 +56,7 @@ Write 'unverified' for what the records don't confirm. Don't copy message bodies
 | `writable by group or others` | permissions on the machine config · `~/.ntk` are too wide — the config is not read (exit code 1) · the `chmod go-w` in the line |
 | `nor root` | the machine config · `~/.ntk` has another owner — the config is not read (exit code 1) · `chown` |
 | `token file is readable by other users` | token file permissions are too wide (the command still runs) — the `chmod 600` in the line |
+| `no local API socket` | the runtime couldn't open its socket `~/.ntk/run/<port>.sock` and runs on TCP only — without `token_file`, other users on this host can reach it · the reason is in the `ntk serve` lines of `ntk logs` (no HOME · HOME path too long · `~/.ntk/run` owned by another user · something other than your socket at that path · bind failed); fixing it is the person's decision |
 | `old config ignored` | an old `.ntk.toml` is left — not read · show it with `ntk migrate --dry-run`; moving it is the person's decision |
 | `runtime is an old version (machine config, record values)` | an old runtime version is running — `ntk restart` (if there is no machine config, `ntk migrate` first) |
 | `≠ CLI` | runtime and CLI versions differ — if the CLI is newer, `ntk restart` · if the CLI is older, `ntk upgrade` first (restart starts the executable that was called) |

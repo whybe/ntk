@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in ntk did not work as you expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not paste tokens, keys, or the text of private messages between your sessions.
+        `ntk status` does not print token values, but read the output once before you post it.
+  - type: input
+    id: ntk-version
+    attributes:
+      label: ntk version
+      description: Output of `ntk --version`.
+      placeholder: "0.0.4"
+    validations:
+      required: true
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`, or the version shown in the desktop app.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Mac desktop app
+        - Terminal (claude CLI)
+        - Remote machine over SSH
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: ntk status output
+      description: Output of `ntk status` on the machine where it happened.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Error messages, warnings, or what the sessions did.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest steps you know that make it happen again.

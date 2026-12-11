@@ -36,6 +36,8 @@ ntk --version
 
 Turn on auto-update for the `need-to-know` marketplace (third-party marketplaces start with it off). The binary follows the plugin version on the next session start. In a session, the `ntk-setup` skill walks through updates, remote machines and uninstalling.
 
+Before you update, read **Action needed** in [CHANGELOG.md](CHANGELOG.md) for each newer version: some versions need every linked machine updated together. With auto-update on, this computer may already be on the new version: when `ntk status` warns about the version of a linked machine, read CHANGELOG.md and update that machine too.
+
 ## Remote machines
 
 `ntk remote setup <ssh alias>` installs ntk on an SSH host and `ntk link add <ssh alias>` connects it. Run `ntk help` for the options.

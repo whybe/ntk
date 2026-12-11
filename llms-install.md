@@ -42,7 +42,7 @@ Stop and tell the person if any of these is true:
 - The OS and architecture are not `Darwin arm64`, `Linux x86_64` or `Linux aarch64`.
 - Claude Code is older than 2.1.330 (`ntk-state` needs 2.1.334 or later).
 - Neither `curl` nor `wget` is installed, `gzip` is missing, neither `shasum` (macOS) nor `sha256sum` (Linux) is installed, or `git` is missing.
-- The plugin list already has `ntk@need-to-know` or `ntk-state@need-to-know` — it is already installed. Updating is "Update" in the `ntk-setup` skill.
+- The plugin list already has `ntk@need-to-know` or `ntk-state@need-to-know` — it is already installed. Updating is "Update" in the `ntk-setup` skill. Before updating, show the person **Action needed** in [CHANGELOG.md](CHANGELOG.md) for every version newer than the installed one.
 - The marketplace list already has `need-to-know`. If its source is a folder (`"source": "directory"`, usually `~/.ntk/marketplace`), it is the old folder marketplace: show the person "Move from the old folder marketplace" in this repository's `plugins/ntk/skills/ntk-setup/SKILL.md` and let them decide.
 - `ntk` is already on PATH or `~/.ntk/` exists — ntk was installed another way. Ask the person what to do.
 
@@ -98,7 +98,7 @@ This session was opened before the install, so the plugin is not loaded in it ye
 <installPath>/bin/ntk status
 ```
 
-- The first line downloads the binary for the plugin version from this repository's Releases, checks it against the checksums committed in the plugin, and starts the runtime (about 40 to 51 MB to download). Exit code `0` = done, `1` = failed, `3` = another download has not finished yet. If it fails, report `~/.ntk/run/fetch.log` as it is.
+- The first line downloads the binary for the plugin version from this repository's Releases, checks it against the checksums committed in the plugin, and starts the runtime (about 40 to 51 MB to download, compressed; about 90 to 110 MB once unpacked, depending on the platform). Exit code `0` = done, `1` = failed, `3` = another download has not finished yet. If it fails, report `~/.ntk/run/fetch.log` as it is.
 - The version from `--version` must equal the plugin `version`. `serve --ensure` makes sure the runtime is up, and `status` must show it running.
 
 Last, tell the person to **open a new session** (or run `/reload-plugins`). ntk's hooks run from new sessions on, and there `ntk` can be called by name.

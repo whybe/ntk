@@ -29,6 +29,7 @@ ntk status
 
 - It is in step when both plugins (`ntk@need-to-know` · `ntk-state@need-to-know`) have the same `version` and `ntk --version` shows that version. The binary follows the plugin version on the next session start or the next `ntk` call. If it still differs in a new session, go to `ntk-diagnose`.
 - Check whether auto-update is on: `extraKnownMarketplaces["need-to-know"].autoUpdate` in the user settings `~/.claude/settings.json`. If any of the environment variables `DISABLE_AUTOUPDATER` · `DISABLE_UPDATES` · `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, it does not run (unless `FORCE_AUTOUPDATE_PLUGINS=1`). If it is off, ask the person whether to turn it on — the person turns it on in a terminal session with `/plugin` → Marketplaces → `need-to-know`, or, if they hand it to the session, set **only that one field** to `true` (copy the file first · leave every other field as it is · read it back as JSON after the edit · if it broke, restore it and point to the `/plugin` way).
+- Before updating, show the person **Action needed** for every version newer than the installed one in `CHANGELOG.md` at the root of the marketplace repository (`https://github.com/whybe/ntk/blob/main/CHANGELOG.md`). If a version says to update every linked machine together, update the remotes (section 2) in the same go.
 - Update now (if the person chooses):
 
 <!-- ntk:update -->
