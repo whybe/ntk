@@ -59,6 +59,7 @@ ntk remote check <ssh alias>
    - `remote setup` adds the GitHub marketplace `whybe/ntk` with the remote claude and installs the two plugins. That plugin's shim downloads the binary of the same version, then the remote's machine config and runtime are set up. `link add` writes the link on both sides and restarts. If the remote is already linked, `remote setup` says so; skip `link add`. `remote check` only reads.
    - If app remote sessions open one known remote folder, add `--dir <remote folder>`: it installs at `local` scope in that folder (`local` records are confirmed to work there; whether `user`-scope records alone do is not yet confirmed).
    - If the remote already has the old folder marketplace (`remote check` shows its marketplace source as a folder), ask the person, then move it first with the steps of section 3 run on that remote, and only then run `remote setup`.
+   - If the remote already has an older version of the two plugins installed, `remote setup` does not upgrade them (the install ends as "already there"). Ask the person, then run the three "upgrade now" lines of section 1 on the remote in that scope, and only then run `remote setup` (for the `local` scope, run them in that folder with `--scope local`).
    - If the remote has no claude, it stops at the install-records step. The person installs claude on the remote, then run it again.
    - If the remote cannot reach the internet (downloads fail), ask the person, then run it with `--from <release folder on this machine> --plugin`: it sends this machine's files and installs from that folder marketplace. Build that folder from the public release of the version you want: `ntk-<platform>.gz` (gunzip it) and `SHA256SUMS`, plus `ntk-marketplace.tar.gz` packed from the same tag (`git clone --depth 1 --branch v<version> https://github.com/whybe/ntk m && tar -czf ntk-marketplace.tar.gz --exclude .git -C m .`).
    - For a remote whose container disk is recreated (for example a cloud machine such as RunPod), keep `~/.ntk` on the volume with `--keep <volume folder>`. A volume root that other users can write to (for example `/workspace`) is refused; make a folder for this user under it and pass that (`mkdir -p /workspace/ntk && chmod 700 /workspace/ntk`, then `--keep /workspace/ntk`).
@@ -71,7 +72,7 @@ ntk remote check <ssh alias>
 
 If the source of `need-to-know` in `claude plugin marketplace list --json` is a folder (`"source": "directory"`, usually `~/.ntk/marketplace`), it is the old folder marketplace. A user can have only one marketplace with a given name, so the GitHub marketplace `whybe/ntk` cannot be added next to it. Removing a marketplace also removes its plugins.
 
-1. Write down the current state — which scope (`scope`) the plugins are installed in, and in which projects they are turned off (where `claude plugin disable … --scope local` was used).
+1. Write down the current state — which scope (`scope`) the plugins are installed in (for `local` or `project`, which folder), in which projects they are turned off (where `claude plugin disable … --scope local` was used), and which folders' `.claude/settings.local.json` or `settings.json` declare the `need-to-know` marketplace.
 2. Show the person the sequence and ask. Then:
 
 <!-- ntk:move -->
@@ -85,8 +86,19 @@ claude plugin list --json
 ```
 <!-- /ntk:move -->
 
-3. If the scope was not `user`, replace `user` in the two install commands with the scope from 1. Without `--scope`, `marketplace remove` removes the declaration from every scope. In the last list, check that both plugins have the same version, and that the projects that had them turned off in 1 still do — if not, tell the person and turn them off again. Whether those entries survive removing and re-adding the marketplace has not been measured yet.
-4. In a new session, check that `ntk --version` shows the new plugin version. The `~/.ntk/marketplace` folder is no longer used — the person decides whether to delete it.
+3. If `marketplace add whybe/ntk` refuses because the source does not match the declaration in the user settings, nothing has changed — start from `remove` as in the sequence above (depending on the claude version, `add` may instead overwrite the folder marketplace in place).
+4. If the plugins were not installed in the `user` scope in 1, leave out the two `user` install lines of 2 and do only the following. `marketplace remove` removes the two plugins from every scope — including `local` and `project` installs in other folders. The enable lines and the declaration in the user settings go away, but the declaration and the enable or disable lines in project settings files stay. So, for each `local` or `project` folder written down in 1, install again from that folder (if that folder's settings declare the old folder marketplace, `add` switches that declaration to GitHub):
+
+<!-- ntk:move-local -->
+```text
+claude plugin marketplace add whybe/ntk --scope local
+claude plugin install ntk@need-to-know --scope local
+claude plugin install ntk-state@need-to-know --scope local
+```
+<!-- /ntk:move-local -->
+
+   For the `project` scope, replace `local` with `project`. In the last list, check that both plugins have the same version, and that the projects that had them turned off in 1 still do — if not, tell the person and turn them off again.
+5. In a new session, check that `ntk --version` shows the new plugin version. The `~/.ntk/marketplace` folder is no longer used — the person decides whether to delete it.
 
 ## 4. Uninstall
 
