@@ -95,9 +95,19 @@ jobs:
           fi
 
           if [ "$state" = none ]; then
+            # The notes are this version's section of CHANGELOG.md at the tag, then the checksum line.
+            # Without a section the Release still goes out, with the checksum line only.
+            notes="$RUNNER_TEMP/notes.md"
+            if sh scripts/check.sh notes "$VERSION" CHANGELOG.md >"$notes"; then
+              printf '\n' >>"$notes"
+            else
+              echo "::warning::CHANGELOG.md has no section for $VERSION; the Release notes have the checksum line only"
+              : >"$notes"
+            fi
+            echo "ntk $VERSION. The plugin downloads the file for its platform and checks it against plugins/ntk/SHA256SUMS at tag $TAG." >>"$notes"
             gh release create "$TAG" --verify-tag --draft \
               --title "ntk $VERSION" \
-              --notes "ntk $VERSION. The plugin downloads the file for its platform and checks it against plugins/ntk/SHA256SUMS at tag $TAG." \
+              --notes-file "$notes" \
               assets/SHA256SUMS assets/ntk-*.gz
           fi
 

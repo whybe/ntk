@@ -38,7 +38,7 @@ jobs:
           sh scripts/check.sh validate plugins/ntk-state
 
   check:
-    name: hangul, checksums, version
+    name: hangul, links, changelog, checksums, version
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,6 +47,10 @@ jobs:
           persist-credentials: false
       - name: No Hangul in the tree
         run: sh scripts/check.sh hangul .
+      - name: No link to the private development repository
+        run: sh scripts/check.sh links .
+      - name: CHANGELOG.md has a section for the plugin version
+        run: sh scripts/check.sh notes "$(jq -r .version plugins/ntk/.claude-plugin/plugin.json)" >/dev/null
       - name: Checksums embedded in the hook bundle and the shim, versions agree
         run: sh scripts/check.sh tree .
       - name: Plugin version has its tag
