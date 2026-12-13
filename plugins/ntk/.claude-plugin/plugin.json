@@ -1,11 +1,24 @@
 {
   "name": "ntk",
-  "version": "0.0.6",
-  "description": "need-to-know — sessions share only the context they need, only with the session that needs it, only when needed (hook module)",
+  "displayName": "need-to-know",
+  "version": "0.1.0",
+  "description": "Let your Claude Code sessions message each other, on your Mac and across SSH machines: only the session that needs it gets the message, and it wakes only when it has to act.",
   "author": {
-    "name": "whybe"
+    "name": "whybe",
+    "url": "https://github.com/whybe"
   },
+  "homepage": "https://github.com/whybe/ntk",
+  "repository": "https://github.com/whybe/ntk",
   "license": "MIT",
+  "keywords": [
+    "sessions",
+    "messaging",
+    "multi-session",
+    "context",
+    "remote",
+    "ssh"
+  ],
+  "icon": "./icon.svg",
   "types": "./types/index.d.ts",
   "engines": {
     "claude-code": ">=2.1.330"

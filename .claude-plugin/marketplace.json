@@ -1,22 +1,54 @@
 {
   "name": "need-to-know",
   "owner": {
-    "name": "whybe"
+    "name": "whybe",
+    "url": "https://github.com/whybe"
   },
   "metadata": {
-    "description": "ntk (need-to-know): a message protocol for Claude Code sessions — share only the context needed, only with the session that needs it, only when needed",
-    "version": "0.0.6"
+    "description": "need-to-know (ntk): Claude Code sessions share only the context they need, only with the session that needs it, only when it needs it.",
+    "version": "0.1.0"
   },
   "plugins": [
     {
       "name": "ntk",
       "source": "./plugins/ntk",
-      "description": "need-to-know app mod plugin (hook module) — the ntk message protocol between Claude Code sessions · loads on Claude Code 2.1.330+"
+      "displayName": "need-to-know",
+      "description": "Let your Claude Code sessions message each other, on your Mac and across SSH machines: only the session that needs it gets the message, and it wakes only when it has to act.",
+      "author": {
+        "name": "whybe",
+        "url": "https://github.com/whybe"
+      },
+      "homepage": "https://github.com/whybe/ntk",
+      "repository": "https://github.com/whybe/ntk",
+      "license": "MIT",
+      "keywords": [
+        "sessions",
+        "messaging",
+        "multi-session",
+        "context",
+        "remote",
+        "ssh"
+      ],
+      "category": "productivity"
     },
     {
       "name": "ntk-state",
       "source": "./plugins/ntk-state",
-      "description": "ntk add-on — reports session state (session.state) to the runtime's presence · Claude Code 2.1.334+ (older versions skip only this plugin)"
+      "displayName": "need-to-know state",
+      "description": "Add-on for need-to-know: tells it whether each session is busy or idle, so messages wake a session at the right time. Install together with ntk; needs Claude Code 2.1.334 or later.",
+      "author": {
+        "name": "whybe",
+        "url": "https://github.com/whybe"
+      },
+      "homepage": "https://github.com/whybe/ntk",
+      "repository": "https://github.com/whybe/ntk",
+      "license": "MIT",
+      "keywords": [
+        "sessions",
+        "messaging",
+        "session-state"
+      ],
+      "category": "productivity"
     }
   ]
 }

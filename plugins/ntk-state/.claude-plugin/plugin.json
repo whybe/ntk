@@ -1,11 +1,21 @@
 {
   "name": "ntk-state",
-  "version": "0.0.6",
-  "description": "need-to-know — reports session state (session.state) to the runtime · Claude Code 2.1.334+ · use with ntk",
+  "displayName": "need-to-know state",
+  "version": "0.1.0",
+  "description": "Add-on for need-to-know: tells it whether each session is busy or idle, so messages wake a session at the right time. Install together with ntk; needs Claude Code 2.1.334 or later.",
   "author": {
-    "name": "whybe"
+    "name": "whybe",
+    "url": "https://github.com/whybe"
   },
+  "homepage": "https://github.com/whybe/ntk",
+  "repository": "https://github.com/whybe/ntk",
   "license": "MIT",
+  "keywords": [
+    "sessions",
+    "messaging",
+    "session-state"
+  ],
+  "icon": "./icon.svg",
   "engines": {
     "claude-code": ">=2.1.334"
   }

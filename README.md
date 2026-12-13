@@ -1,5 +1,7 @@
 # ntk — need-to-know
 
+<img src="plugins/ntk/icon.svg" alt="need-to-know icon" width="96">
+
 Claude Code sessions share only the context they need, only with the session that needs it, only when it needs it.
 
 ntk is a message protocol for Claude Code sessions (desktop app Code tab, terminal CLI, and remote SSH sessions), with a small runtime, a plugin, a CLI, and skills. It cuts wasted tokens through the protocol, not by trimming text:
@@ -59,6 +61,14 @@ git clone --depth 1 --branch v<version> https://github.com/whybe/ntk m && tar -c
 `<platform>` is the remote's: `linux-x64`, `linux-arm64` or `darwin-arm64`.
 
 For remotes that are recreated often (for example cloud pods), list them as `[[auto_remote]]` in `~/.ntk/config.toml` and this computer's runtime places again what is missing.
+
+## Keeping wakes cheap
+
+One wake costs about the length of the woken session's context times the number of calls in that turn. ntk sends and wakes less; the rest is up to you:
+
+1. Hand over long-running sessions before their context gets too long.
+2. Don't change settings that break the prompt cache in the middle of a session (fast mode, model, plugin MCP servers).
+3. Don't delay wakes to batch them later ("wake everyone in a few minutes"): past the cache lifetime, the whole context is written again.
 
 ## Uninstall
 

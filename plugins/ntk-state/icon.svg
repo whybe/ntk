@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">need-to-know state</title>
+  <rect width="256" height="256" rx="56" fill="#312e81"/>
+  <path fill="#eef2ff" transform="translate(28 26) scale(0.78)" d="M72 40H184A40 40 0 0 1 224 80V144A40 40 0 0 1 184 184H120L80 224V184H72A40 40 0 0 1 32 144V80A40 40 0 0 1 72 40Z"/>
+  <circle cx="200" cy="58" r="26" fill="#4ade80" stroke="#312e81" stroke-width="12"/>
+  <circle cx="200" cy="58" r="44" fill="none" stroke="#4ade80" stroke-width="8"/>
+</svg>

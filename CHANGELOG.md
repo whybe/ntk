@@ -4,6 +4,68 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-13
+
+### Action needed
+
+- Notes ntk was holding for a session (relayed from a remote session the app couldn't reach, sent by `ntk post`, or a hand-over that failed) now attach at that session's next turn even when `devices` is empty. Notes already piled up attach too, up to three lines (600 characters) per turn, starting the session's next turn after you update. Nothing is marked read for you; if you don't want old ones, run `ntk read --to <session> <id> …` before updating.
+- After updating, reopen sessions that were already open (or run `/reload-plugins`): a session still running the 0.0.6 plugin attaches held notes only when `hold` or `context` is on.
+- From this version, an unknown field in the machine config no longer turns ntk off; it gives one warning line. So write the new `home_links` field (below) only after every open session on that machine is reopened on this version: a 0.0.6 or older session turns its ntk off when it meets an unknown field.
+- `keep` and `claude_keep` in the hub's `[[auto_remote]]` keep working (one warning line, below). To switch, write `home_links = { ".ntk" = "<keep>/.ntk-<machine>", ".claude" = "<claude_keep>" }`: `.ntk` now names the folder itself.
+
+### What you'll notice
+
+- The panel's `Read now` now sends its request (`ntk inbox`) as a new turn in this session when the prompt box is empty, so the session reads every unread note right away (`Sent — reading them in a new turn`, or `Queued — reads them after this turn` while the session is working). With text in the prompt box it still only fills it.
+- New `[[auto_remote]]` field `home_links`: a table from a path inside the remote home to the remote absolute path it should point to (for example `home_links = { ".ntk" = "/workspace/ntk", ".claude" = "/workspace/.claude" }`). When a restart empties that path, this computer's runtime puts the link back. Other paths you want to keep (`.config/gh` and so on) go in the same table.
+- The old fields `keep` and `claude_keep` are read as `home_links`, with one warning line on each `ntk` command.
+- ntk no longer checks the permissions of the place a link points to: a folder under a volume anyone can write to, such as RunPod `/workspace` (`/workspace/.claude`), is accepted. Volume permissions are for you and the platform. Only the folder `.ntk` points to must belong to this user or root and not be writable by others (otherwise ntk would turn itself off there, so the link is not placed). `ntk remote setup --keep` no longer asks for a sticky bit on the volume folder.
+- An unknown field in the machine config (`~/.ntk/config.toml`) is a warning line, not an error: the session's ntk stays on. The old version-2 fields (`project`, `markers`, `resolve`) are still errors.
+- Auto remote lines in `ntk status` and the panel: 'volume link' and 'Claude link' become one 'home links', and the person items `keep-dir`, `claude-keep-dir` and the rest become `home-dir`, `home-other` and `home-fail`.
+- The Claude Code version ntk was checked on is now 2.1.345: on 2.1.345 or older the panel no longer shows the dim line `Claude <version> · ntk checked <version>`; newer versions still show it.
+- New `ntk sessions`: the sessions ntk knows, one line each — name, state (`working`, `needs input`, `idle`, `offline`), age, messages held for it, machine and id, in the same order as the panel's session table. This project only; `--all` for every project, `--limit` for more lines (at most 100). Read-only.
+- New `ntk name --self <name>` names the session you are in without looking up its id (`-` clears, no name shows the current one). Outside a Claude session it stops with exit code 2.
+- New skill `ntk-sessions`: the model reads it when you ask "who else is in ntk right now?", "what is that session doing?" or "name this session reviewer". `ntk-diagnose` now also answers "show me what ntk saved today" with the report numbers only.
+- `ntk remote auto <ssh alias> --script` prints a short `sh` snippet to add to that remote container's start command (RunPod start command, Docker entrypoint, devcontainer `postStartCommand`). It places the entry's `home_links` as soon as the container starts, before the hub reaches it or an app remote session opens, never changes the start command's working folder and never blocks the start; run it as the user that logs in to that remote over ssh. ntk does not touch ssh host keys; whether to restore them from the volume is up to you.
+- `/ntk` now opens on this session's messages: `Show` starts at `This session` (messages this session sent or received). A message held for you shows the badge `Unread`, and the second line says `from <sender>` or `to <recipient>`. The health line moves to the bottom when nothing is wrong; a problem (runtime off, link down, version mismatch) still shows at the top.
+- New skill `ntk-inbox`: ask a session "check my unread ntk messages" (or type `/ntk:ntk-inbox`) and it pulls what ntk is holding for it, handles each by kind and sums up in a few lines.
+- New command `ntk messages`: the messages this session sent or received, read ones too, newest first, without marking anything read. `--sent` or `--received` picks one direction, `--problem` shows only failed ones, ones not delivered after 30 minutes and ones not read after 24 hours, `--held` shows only the ones ntk is keeping, and `--limit` shows more (up to 50). Inside an app session it needs no `--to`. Ask a session "did my message get through?" and the `ntk-inbox` skill uses it.
+- In a session of the Claude desktop app (or a remote session the app opened), `ntk inbox` and `ntk read` no longer need `--to`: without it (and without `NTK_TO`) they use this session. Elsewhere, such as a terminal session, they may still ask for `--to`.
+- Both plugins now carry display fields for plugin lists: the names `need-to-know` and `need-to-know state`, a plain description of what each one does, an icon, and their author, home page and repository. Whether the desktop app's Plugins screen shows these fields (name, description, developer line, icon) is not confirmed yet.
+- `--since` and `--until` in `ntk logs` and `ntk report` accept seconds and minutes as well, in the same forms as durations in the machine config: `90s`, `10m`, `36h`, `7d` (`m` is minutes). `10m` used to be refused as a bad value. A bad value now says which forms work.
+- Every command answers `--help` and `-h` with its own usage and exits with 0; before, most commands said `unknown option`. A wrong argument prints that command's usage, not the whole list.
+- `ntk` and `ntk --help` group the commands: messages, state and records, setup, and internal commands that the runtime, plugin or hub runs.
+- Removed `ntk measure` and `ntk request-show`, which only printed `not yet available`.
+- When the app refuses to deliver a message, ntk now keeps what the app said (one line, first 200 characters, never the message body). The panel's `Failed` explanation shows it as `The app said: …`, and `ntk show <id>` shows it on that message's route line as `app refused: …`. Messages that failed before this version show no reason.
+- Two new send warnings, warning only (nothing is blocked; the app refuses these anyway): `self-target` when a session sends to itself (its own id or the app id paired with it), and `short-id` when the recipient looks like a cut-off session id such as `local_82328b74`. The `ntk-messages` skill's warning table lists both.
+- The warning line ntk attaches after a SendMessage now names the skill to read: `(ntk-messages skill 4)` instead of `(skill 4)`, so a session that has not loaded the skill can find that section.
+- The `ntk-messages` skill is shorter: the cost-of-a-wake advice (hand over long sessions, don't break the cache, don't delay wakes to batch them) is for people, so it moved to the README, and the notes about what is unverified are gone.
+- The `ntk-setup` skill now says what `--keep` does today: the volume folder only has to exist; ntk makes `.ntk-<machine>` under it for this user and does not check the volume's own permissions. It calls the auto-remote links `home links`.
+
+### Fixed
+
+- Notes ntk was holding for a session never reached it when `devices` in the machine config was empty (the default): the turn-start hook only attached them when `hold` or `context` was on. They now attach at the next turn whatever `devices` says; `devices` only chooses how (`context`, or a reminder row otherwise). `hold`, which keeps app-delivered notes from waking an idle session, is still off by default.
+- The ntk message protocol's skill description now says only when to read it: before you send, start or brief a sub-session, finish as one, or see an `ntk` line on a send result, and before you answer, act on or pass on a message from another session. It had listed the rules themselves, so the model often answered received notes and forwards from the description alone and skipped the protocol.
+- A remote you add to `[[auto_remote]]` while the runtime is already running is now picked up within a minute. Before, it showed `not run yet` and nothing happened until the runtime restarted.
+- When `SendMessage` comes back undelivered, ntk now asks about a hold on the recipient's side once. The app calls the desktop send tool again inside it; before, ntk asked there too and waited 0.3 s, which slowed the tool's answer, and when the app didn't wrap the message the held line could be attached to that inner call as well.
+- When the model calls `SendMessage` and the desktop send tool (`mcp__ccd_session_mgmt__send_message`) in the same turn, the desktop tool's held or warning line is no longer dropped. ntk now skips only the inner call the app makes inside `SendMessage`, the one that carries the same message.
+- `ntk uninstall` (user scope) no longer reports the `need-to-know` marketplace as `already gone` while Claude still lists it. Removing it with `--scope user` takes it out of the user settings, but `claude plugin marketplace list` can keep it. ntk now checks that list after removing and, if the marketplace is still there, says so with the command that removes it from every scope (`claude plugin marketplace remove need-to-know`) and exits with 1.
+- `ntk link add` no longer suggests `--force` when this machine already has a link of the same name to a different ssh alias (for example a second user on the same host, whose `machine` is also the host name). It now says the names clash and to give that remote a name that doesn't clash (`machine` in its `~/.ntk/config.toml`, for example `<host>-<user>`); `--force` would have replaced the other link.
+- A new machine linked under the name of a machine you had forgotten (`ntk forget` or a removed link) was missing from the other machines' member and session tables until its next one-minute tick. A forgotten machine that came back had the same gap. It now shows up as soon as it links.
+- `ntk uninstall` (its `--dry-run`, the other-runtime line and the restarted warning) and `ntk migrate` named the runtime by an old TCP address, `127.0.0.1:<port>`. Since 0.0.6 the runtime listens only on a socket, so they now show the socket path (`~/.ntk/run/<port>.sock`).
+- Sending to a remote session by the address the app gives it (`bridge:session_…`) no longer gets a false `unknown-name` warning, in the send hook or in `ntk post`: ntk now reads that address as an address, not a name, and never learns it as a session name. Messages to it are still not relayed to another machine when the app refuses them.
+
+### Compatibility
+
+- A 0.1.0 machine links with 0.0.6 machines: the link format and the store version did not change, so you can update linked machines one at a time.
+- The fix that shows a returning machine in the member and session tables at once runs on that returning machine (the one that was forgotten, or that links under a forgotten name): it needs 0.1.0. Updating only the hub does not fix it.
+
+### Known issues
+
+- Not confirmed yet in the desktop app: that held notes attach at the next turn when `devices` is empty, and that the panel's `Read now` opens a new turn. Both are confirmed only in the plugin test kit (Claude Code 2.1.345).
+- Not confirmed yet: that an app session reads the message protocol when it receives a note or a forward. It is confirmed only in plugin evals (Claude Code 2.1.330 and 2.1.345).
+- If you update with an older Claude Code in the terminal (for example 2.1.330), `claude plugin update` skips `ntk-state` because it needs Claude Code 2.1.334 or later, so the two plugins end up on different versions. Update from the desktop app, or with Claude Code 2.1.334 or later.
+- Not confirmed yet: that a hold recorded on another machine always reaches the sending machine before ntk records where the message went. If it comes later, ntk may not stop the model from sending the same message again (the recipient's side still drops the copy).
+
 ## 0.0.6 — 2026-12-11
 
 ### Action needed
