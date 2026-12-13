@@ -132,7 +132,8 @@ jobs:
             dir="$HOME/.claude/plugins/cache/need-to-know/ntk/$version"
           fi
           ntk="$dir/bin/ntk"
-          if ! "$ntk" --shim-fetch --wait; then
+          # Same order as step 5 of llms-install.md: fetch without init, then init by hand.
+          if ! "$ntk" --shim-fetch --wait --no-init; then
             echo "::error::the shim did not fetch the binary"
             cat "$HOME/.ntk/run/fetch.log" || true
             exit 1
@@ -146,5 +147,10 @@ jobs:
               exit 1
               ;;
           esac
+          "$ntk" init
           "$ntk" serve --ensure
-          "$ntk" status
+          "$ntk" status | tee /tmp/status.txt
+          if ! head -n 1 /tmp/status.txt | grep -q '^runtime on'; then
+            echo "::error::the first line of ntk status does not start with 'runtime on'"
+            exit 1
+          fi
