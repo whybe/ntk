@@ -66,6 +66,9 @@ Write 'unverified' for what the records don't confirm. Don't copy message bodies
 | `remote needs upgrade` | the remote ntk doesn't know the ssh bridge (0.0.5 or older) or has no executable — the hub keeps retrying (gaps grow up to one minute) and links once the remote is upgraded · upgrade linked machines together: update the plugins on the remote first (`claude plugin update ntk@need-to-know` and `ntk-state@need-to-know` in their scope), then `ntk remote setup <ssh alias>` (with `[[auto_remote]]` the hub does it on its own) |
 | `old version (not link sync 4)` | ntk on the other side is old — no cross-machine state over that link (messages still go) · upgrade both ends together (`ntk upgrade` on the other side) |
 | `these plugins don't load here` | the Claude Code running this session is older than an ntk plugin needs (Claude itself, not ntk) — the plugins named don't load in this session · `claude update` (in the desktop app, update the app), then a new session |
+| `the store is on a network file system` | the store's SQLite is on a network volume (for example a `store` you set) — WAL is not safe there and is slow · as the line suggests, set `store` to a local-disk folder (or remove the `store` line) · `backup` keeps a copy on the volume — changing the config is the person's decision |
+| `store writes are slow` | the p50 · p99 of the store writes the runtime made since it started pass the threshold — hooks may pass 1 s · suggest to the person moving the store (`store`) to a local disk |
+| `volume backup writes are slow` | volume backup journal writes are slow — a restart can lose more than the last second · suggest a faster `backup` folder to the person (the runtime keeps going) |
 <!-- /ntk:lines -->
 
 If there is no `relay` line at all, there is no link — to connect a remote, `ntk link add <ssh alias>` (the person decides).

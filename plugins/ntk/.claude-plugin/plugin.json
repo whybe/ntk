@@ -1,7 +1,7 @@
 {
   "name": "ntk",
   "displayName": "need-to-know",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Let your Claude Code sessions message each other, on your Mac and across SSH machines: only the session that needs it gets the message, and it wakes only when it has to act.",
   "author": {
     "name": "whybe",

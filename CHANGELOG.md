@@ -4,6 +4,35 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-14
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- A failed message you sent can now be dismissed when it no longer matters (you handled it another way): the panel's `Failed` card has a `Dismiss` button next to `Retry`, and a session can run `ntk dismiss <id>` (the `ntk-inbox` skill does this when you ask). A dismissed message drops out of the status line's `Failed`, the band's "didn't go through" line and the panel's `Needs a look`; it stays in the list as a dim `Dismissed` card, `ntk messages` shows it as `failed · dismissed`, and `ntk show` adds a `dismissed` line. Only failed messages this session sent can be dismissed. The dismissal is kept on this machine only. The `Dismiss` button is not confirmed in the desktop app yet.
+- A remote session a person opened directly and the sessions on this computer now reach each other through the app — directly, waking the recipient — by their `Remote Control` row names in ListAgents, when Remote Control is on at both ends (confirmed). The `ntk-messages` skill and the README now say to send by that row name — if you send to a remote session by its `local_…` id, its reply can't come back through the app. When the app can't find a recipient and ntk relays the message, the line the model gets now ends, when the recipient's title is known, with a pointer to send to that row name in ListAgents next time.
+- `ntk status` now shows how fast the store writes, measured on the runtime's own writes since it started: a line under the store line such as `store writes p50 0.01ms · p99 0.40ms (200) · backup journal p50 8.2ms · p99 31ms (120) · backup copy p50 1.2s (3)`. Nothing extra is written to measure it. When the store is on a network file system it adds a warning (SQLite's WAL is not safe there) with what to write instead (`store = "<local-disk folder>"`, or remove the `store` line, and `backup = "<volume folder>"` to keep a copy on the volume). When store writes are slow (p50 5 ms or more, or p99 100 ms or more, over at least 20 writes) or volume backup journal writes are slow (p50 250 ms or more, or p99 1 s or more), it adds a warning with the same kind of suggestion, and the panel shows a short `▲ Slow store writes` · `▲ Slow volume backup` · `▲ Store on a network file system` line. These numbers only inform you; where the store goes is still decided as before.
+- A new machine config field `backup = "<folder>"` picks where the volume backup goes: this machine's copy and journal go to `<folder>/<machine>/`, wherever the store is — also for a `store` you set yourself or a store on local disk by default — and if the store is missing when the runtime starts, it is restored from there. Without it, nothing changes: the backup is made only when ntk keeps the store on local disk, in `backup/<machine>/` of the store folder. This machine's folder inside it is made private to you like the store folder; the folder you named keeps its permissions, and is not used if it is a link, belongs to another user (other than root), or others can write to it without the sticky bit. If this machine's folder belongs to another user, it is not used either and the `ntk serve` log says so. `ntk uninstall --purge-store` does not delete a `backup` folder you set.
+
+### Fixed
+
+- On a machine whose `~/.ntk` is on a network volume mounted through FUSE (for example a RunPod pod whose volume is MooseFS, `mfs#…`, or an sshfs mount), the store stayed on the volume and no volume backup was made, because only NFS-like volumes counted as network. The runtime now also reads `/proc/mounts` when the volume is FUSE, and treats it as network when the mount is a known remote kind (sshfs, MooseFS, s3fs, rclone, JuiceFS and others) or its source names a remote host. FUSE on a local disk (such as ntfs-3g on `/dev/…`) stays as before. The store line of `ntk status` then shows `on local disk`.
+- A failed message stays counted in `Failed N` and the band after `Retry` when the resend went out later than 30 minutes or under a new first line. A later message from the same session that names the failed one as `m:<id>` on its first line, to the same session (as after `Retry`), now counts as its resend once delivered.
+
+### Compatibility
+
+- The store version goes from 15 to 16 (one new table for dismissals). The link format and the local API version did not change, so this machine links with 0.2.0 machines and you can update them one at a time; dismissals are not sent to them.
+- Going back to 0.2.0 after this: the old runtime ignores the new table, so dismissed messages count in `Failed` again until you update again.
+- Going back to 0.1.0–0.2.0 after setting `backup`: the old runtime warns that `backup` is an unknown field and ignores it, so backups stop going to that folder (on a machine whose store ntk keeps on local disk, they go back to `backup/<machine>/` in the store folder, and a restore looks there). Versions 0.0.6 and older do not start with an unknown field, so remove the `backup` line before going back that far.
+
+### Known issues
+
+- Not confirmed on a real MooseFS pod yet: that the store moves to local disk and the volume backup is made there.
+- Not confirmed on a real pod yet: the slow-write thresholds (set from one local-disk measurement on a Mac and an earlier network-volume measurement), and that a pod with `backup` set to a volume folder restores from it after a restart.
+
 ## 0.2.0 — 2026-12-14
 
 ### Action needed
