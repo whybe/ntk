@@ -3,7 +3,8 @@
 # Called by .github/workflows/ci.yml and .github/workflows/release.yml.
 #
 #   sh scripts/check.sh hangul [DIR]       no Hangul character in any file or file name under DIR
-#                                          (default .; .git is skipped)
+#                                          (default .; .git is skipped; the contents of plugins/*/icon.png
+#                                          are not read)
 #   sh scripts/check.sh links [DIR]        no link to the private development repository: its owner/name in any
 #                                          file or file name, or a bare #<number> issue reference in a Markdown
 #                                          file at the top of DIR (default .; .git is skipped)
@@ -53,7 +54,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//' >&2
+	sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' >&2
 	exit 2
 }
 
@@ -142,7 +143,9 @@ cmd_hangul() {
 	fi
 	# /dev/null makes grep print the file name even when find passes a single file.
 	# -a reads files with NUL bytes as text, so GNU grep prints their matching lines too.
-	h_hits=$(find "$h_dir" -name .git -prune -o -type f -exec env LC_ALL=C grep -a -n -E -e "$h_re" /dev/null {} + |
+	# The plugin icons are PNG images: their compressed bytes can look like Hangul, so their contents are
+	# skipped. Any other file, a PNG elsewhere included, is read.
+	h_hits=$(find "$h_dir" -name .git -prune -o -type f ! -path '*/plugins/*/icon.png' -exec env LC_ALL=C grep -a -n -E -e "$h_re" /dev/null {} + |
 		LC_ALL=C cut -d : -f 1,2 || true)
 	if [ -n "$h_hits" ]; then
 		err "Hangul in file contents (file:line):"

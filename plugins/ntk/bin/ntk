@@ -25,14 +25,14 @@ if [ "$ntk_c$ntk_b" = 00 ] && [ -f "$ntk_home/config.toml" ]; then
 fi
 ntk_hb=
 [ "$ntk_d$ntk_b" = 00 ] && ntk_hb="$ntk_home/bin/ntk"
-ntk_rv='0.1.0'
-ntk_rb='https://github.com/whybe/ntk/releases/download/v0.1.0/'
-ntk_rs='e50ce7f9570edc4c4afd99c243b3019fb7cfffa7aedb20a1f331291901fd8b03  ntk-darwin-arm64
-7cfaa51c0a2a8e2ea0eaf3ebacd18bdc75f84c087920a094dcbc942aa8bfbf93  ntk-darwin-arm64.gz
-316aa1b42e0ba3b226b4b012aa6c41388b0b2ce9cd2515be7dc3b1766460daa8  ntk-linux-arm64
-62879c9cd374eda43b6e58858fb5896db725869a3adf8287f3413904b5bab79e  ntk-linux-arm64.gz
-d03fa5c2fc7d55d94c95d392ebb6fe516608a09221987c34fa7ff9136d62fb0b  ntk-linux-x64
-b76d561e15fdc5a8e3357312146719fdf58c3127a2137f3d48230b591a3588f6  ntk-linux-x64.gz
+ntk_rv='0.2.0'
+ntk_rb='https://github.com/whybe/ntk/releases/download/v0.2.0/'
+ntk_rs='27a52ed2093c85d39ba2f11a32512515cba3328a99ae0da41ff3e7bd209df3db  ntk-darwin-arm64
+b1afc832bb48ab1608ebd5cc799733d33c6265018d3e18e67bfd0361a698cedb  ntk-darwin-arm64.gz
+faeb850272afd6c2cae30ec9513458b9889f61554a0d1b075e94b8e5c33cf077  ntk-linux-arm64
+7419de6ca4ba34cce7bcbaf194efceb15a95e4af347aa2fe74ea3c6a8b2dd793  ntk-linux-arm64.gz
+bcb48ffafbc180e677de5d14b9e01cf7bc457c6e4ac065965deb79182930e331  ntk-linux-x64
+d12d564fa4ac09f2210c252c43667bb2a627fd17343daef0ac1890abbb9158a0  ntk-linux-x64.gz
 '
 ntk_run="$ntk_home/run"
 ntk_log="$ntk_run/fetch.log"
@@ -139,6 +139,18 @@ ntk_due() {
     return 1
   fi
   return 0
+}
+ntk_last() {
+  [ -f "$1" ] || return 0
+  awk -F '\t' -v v="$2" 'NF == 5 && $1 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T/ && $5 ~ /^[0-9]+$/ && $4 != "" && $2 == v { r = $4; x = $5 + 0 } END { if (r != "") print x " " r }' "$1" 2>/dev/null
+}
+ntk_miss() {
+  [ "$1" = 1 ] && { echo fetching; return; }
+  if [ "$2" = 1 ]; then
+    if [ "$4" = 1 ]; then echo failed; else echo due; fi
+    return
+  fi
+  if [ "$3" = daily-cap ]; then echo failed; else echo none; fi
 }
 ntk_skipx() {
   case $ntk_why in
@@ -376,5 +388,22 @@ if [ -n "$0" ] && ntk_due; then
   ntk_find
 fi
 [ -n "$ntk_use" ] && exec "$ntk_use" "$@"
+ntk_dd=0
+ntk_due && ntk_dd=1
+ntk_bz=0
+ntk_stale || ntk_bz=1
+ntk_lr=$(ntk_last "$ntk_log" "$ntk_rv")
+ntk_res=${ntk_lr#* }
+case $(ntk_miss "$ntk_bz" "$ntk_dd" "$ntk_why" "${ntk_lr%% *}") in
+  fetching)
+    echo "ntk: downloading its executable (first run) — it starts on its own when done · try again shortly" >&2
+    exit 75 ;;
+  due)
+    echo "ntk: downloading its executable (first run) — it starts on its own when done · try again shortly" >&2
+    exit 76 ;;
+  failed)
+    echo "ntk: could not fetch the executable ($ntk_res) — see ~/.ntk/run/fetch.log · by hand: unpack ntk-<target>.gz from the release and run ./ntk-<target> upgrade --from <dir>" >&2
+    exit 127 ;;
+esac
 echo "ntk: executable not found (config.toml ntk_bin · NTK_BIN · ~/.ntk/bin/ntk · ~/.bun/bin/ntk) — from a downloaded release file run ./ntk-<platform> upgrade --from <dir> (for a remote, ntk remote setup on the hub) · elsewhere, set NTK_BIN=<path>" >&2
 exit 127

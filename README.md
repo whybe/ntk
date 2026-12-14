@@ -12,7 +12,7 @@ ntk is a message protocol for Claude Code sessions (desktop app Code tab, termin
 
 ## Install
 
-Requirements: macOS (Apple silicon) or Linux (x64, arm64), Claude Code 2.1.330 or later (2.1.334 or later for `ntk-state`), `curl` or `wget`, `gzip`, `shasum` (macOS) or `sha256sum` (Linux), and `git`.
+Requirements: macOS (Apple silicon) or Linux (x64, arm64), Claude Code 2.1.334 or later (below it `ntk-state` doesn't load; run `claude update`), `curl` or `wget`, `gzip`, `shasum` (macOS) or `sha256sum` (Linux), and `git`.
 
 To have an AI agent such as a Claude Code session install it for you, point it at [llms-install.md](llms-install.md).
 
@@ -61,6 +61,8 @@ git clone --depth 1 --branch v<version> https://github.com/whybe/ntk m && tar -c
 `<platform>` is the remote's: `linux-x64`, `linux-arm64` or `darwin-arm64`.
 
 For remotes that are recreated often (for example cloud pods), list them as `[[auto_remote]]` in `~/.ntk/config.toml` and this computer's runtime places again what is missing.
+
+When `~/.ntk` on a remote sits on a network volume (an NFS volume, as on such pods), the runtime keeps its store on local disk and a backup on the volume (`backup/<machine>/` in the old store folder), and restores the store from it after a restart — up to about a second of messages can be lost. There is nothing to set. The backup holds message text in plain form: root and the same user on another machine that mounts the volume can read it, so keep keys and tokens out of messages there.
 
 ## Keeping wakes cheap
 

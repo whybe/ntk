@@ -35,7 +35,11 @@ claude plugin marketplace list --json
 command -v ntk; ls -d ~/.ntk
 ```
 
-On a normal machine some of these end with a non-zero exit code (one tool of a pair missing, no `~/.ntk` yet). In this step that is not a failure: read the output.
+```bash
+ps -eo user=,args= | grep '[n]tk serve'
+```
+
+On a normal machine some of these end with a non-zero exit code (one tool of a pair missing, no `~/.ntk` yet, no `ntk serve` process). In this step that is not a failure: read the output.
 
 If `claude` is not found (for example over a non-interactive ssh, where the login PATH is not loaded), look in this order and use the first one found, by its full path, for every `claude` command in this file:
 
@@ -48,19 +52,23 @@ If none is found, stop and tell the person.
 Stop and tell the person if any of these is true:
 
 - The OS and architecture are not `Darwin arm64`, `Linux x86_64` or `Linux aarch64`.
-- Claude Code is older than 2.1.330 (`ntk-state` needs 2.1.334 or later).
+- Claude Code is older than 2.1.334. Tell the person to run `claude update` first: below 2.1.334 the `ntk-state` plugin doesn't load, and below 2.1.330 neither plugin is expected to load (not confirmed). In the desktop app, update the app instead.
 - Neither `curl` nor `wget` is installed, `gzip` is missing, neither `shasum` (macOS) nor `sha256sum` (Linux) is installed, or `git` is missing.
 - The plugin list already has `ntk@need-to-know` or `ntk-state@need-to-know` — it is already installed. Updating is "Update" in the `ntk-setup` skill. Before updating, show the person **Action needed** in [CHANGELOG.md](https://github.com/whybe/ntk/blob/main/CHANGELOG.md) for every version newer than the installed one.
 - The marketplace list already has `need-to-know`. If its source is a folder (`"source": "directory"`, usually `~/.ntk/marketplace`), it is the old folder marketplace: show the person "Move from the old folder marketplace" in [`plugins/ntk/skills/ntk-setup/SKILL.md`](https://github.com/whybe/ntk/blob/main/plugins/ntk/skills/ntk-setup/SKILL.md) and let them decide.
 - `ntk` is already on PATH or `~/.ntk/` exists — ntk was installed another way. Ask the person what to do.
+
+The last command lists running ntk runtimes (`ntk serve`) with their OS user. A line whose user is not you means another OS user on this host already runs ntk. That is not a reason to stop: each user's runtime listens on its own socket, so they don't share a port. But both get the same machine name (the host name), and if both link to the same hub the names clash — keep this for question 3 of step 2. An empty result is not proof: `ps` may hide other users' processes (for example `hidepid` on Linux) and a stopped runtime doesn't show. If `ps` is not found, you can't tell. If unsure, ask the person.
 
 ## 2. Ask the person first
 
 Before installing, ask these at once and wait for the answers:
 
 1. **Install scope** — `user` is recommended (every Claude Code session of this user). `project` (this repository, committed) and `local` (this repository, only you) also work. The ntk runtime and store are one per machine whatever the scope; the scope only decides which sessions load the hooks. If it is not `user`, replace `user` in the two install commands of step 3 with the chosen scope.
-2. **Turn on auto-update** — third-party marketplaces start with auto-update off. With it on, the plugin follows new versions and the binary follows the plugin version. If yes, do step 4.
-3. **Machine name** — ntk names this machine after its host name (the first part of `hostname`). If another OS user on this same host already runs ntk and both will link to the same hub, the two names clash: pick a name that doesn't, such as `<host>-<user>`. Use only letters, digits, `-` and `_`. Otherwise keep the default.
+2. **Turn on auto-update** — third-party marketplaces start with auto-update off. With it on, the plugin follows new versions and the binary follows the plugin version (on a Mac where only the desktop app is used it may not — see step 4). If yes, do step 4.
+3. **Machine name** — ntk names this machine after its host name (the first part of `hostname`). If another OS user on this same host already runs ntk (step 1) and both will link to the same hub, the two names clash: pick a name that doesn't, such as `<host>-<user>`. Use only letters, digits, `-` and `_`. Otherwise keep the default.
+
+**No one to ask** (a script, CI, or the person told you not to ask): use the defaults — scope `user`, auto-update left off (skip step 4), and the host name as the machine name (plain `init` in step 5). If step 1 showed another user's ntk on this host, or `ps` was not found, use `<host>-<user>` instead, where `<user>` is your own OS user (`id -un`) and every character other than letters, digits, `-` and `_` becomes `-`; pass it as `init --machine <name>` in step 5. Afterward, tell the person which defaults you used.
 
 ## 3. Install
 
@@ -90,6 +98,8 @@ There are two ways. Let the person choose:
 
 If any of the environment variables `DISABLE_AUTOUPDATER`, `DISABLE_UPDATES` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, auto-update does not run (unless `FORCE_AUTOUPDATE_PLUGINS=1`). If one is set, tell the person.
 
+The Claude desktop app for macOS sets `DISABLE_AUTOUPDATER=1` in the sessions of its Code tab (seen with its Claude Code 2.1.345; the Windows app and other versions are not confirmed), so a session started from it sees the variable even if the person never set it. Per Claude Code's documentation, plugin auto-update then does not run in those sessions, only in terminal `claude` sessions that don't have it (they use the same settings and plugin copies). Whether auto-update really stops there, and whether the desktop app updates plugins some other way, is not confirmed. Tell a person who only uses the desktop app that updating is by hand: "Update" in the `ntk-setup` skill, after checking [CHANGELOG.md](https://github.com/whybe/ntk/blob/main/CHANGELOG.md).
+
 ## 5. Check
 
 ```bash
@@ -108,10 +118,15 @@ This session was opened before the install, so the plugin is not loaded in it ye
 <installPath>/bin/ntk status
 ```
 
-- The first line downloads the binary for the plugin version from this repository's Releases and checks it against the checksums committed in the plugin (about 40 to 51 MB to download, compressed; about 90 to 110 MB once unpacked, depending on the platform). Exit code `0` = done, `1` = failed, `3` = another download has not finished yet. If it fails, report `~/.ntk/run/fetch.log` as it is.
+- The first line downloads the binary for the plugin version from this repository's Releases and checks it against the checksums committed in the plugin (about 40 to 51 MB to download, compressed; about 90 to 110 MB once unpacked, depending on the platform). It prints nothing when it works: read its exit code. `0` = done, `1` = failed, `3` = another download has not finished yet.
+  - Each download it tries adds one line to `~/.ntk/run/fetch.log`, five fields split by tabs: UTC time, plugin version, platform (`darwin-arm64`, `linux-x64` or `linux-arm64`), result, exit code. `placed` = downloaded, checked and placed at `~/.ntk/bin/ntk`. Other results name what failed (for example `download-failed`, `timeout`, `gz-mismatch` or `bin-mismatch` for a checksum that doesn't match) or `busy` (exit code `3`).
+  - Exit code `0` with no new line: nothing needed downloading — the binary there is already this version or newer, or another ntk binary is in use (`NTK_BIN`, `ntk_bin` in the machine config, or a `bun` global install). Exit code `1` with no new line: it didn't try — for example the plugin's install record was not found, or it already failed 3 times today (UTC) for this version.
+  - If it fails, report its output (one line on stderr) and the last lines of `~/.ntk/run/fetch.log` as they are.
 - The version from `--version` must equal the plugin `version`.
-- `init` writes the machine config `~/.ntk/config.toml` (only if it is missing). If the person picked a machine name in step 2, run `init --machine <name>` instead. `init` prints the config: its `machine = …` line must be the chosen name (or the host name if none was chosen). If it differs (another session already wrote the config), stop and tell the person.
-- `serve --ensure` starts the runtime, and the first line of `status` must start with `runtime on`.
+- `init` writes the machine config `~/.ntk/config.toml` (only if it is missing). If a machine name was picked in step 2 (by the person, or by you with no one to ask), run `init --machine <name>` instead. When it writes, it prints one line, `wrote: <path> · machine <name> · port <port> …`, and then a `next:` line. The name after `machine` must be the chosen name (or the host name if none was chosen).
+  - If it prints `already exists: <path> — left as is` and then the config, the config was there before (another session or an earlier run wrote it). Then the config's `machine = …` line must be the chosen name; with `--machine`, a different name also shows as a `warning:` line on stderr.
+  - If the name differs, stop and tell the person.
+- `serve --ensure` starts the runtime, and the first line of `status` must start with `runtime on`. `status` may also print `ntk:` warning lines on stderr; one saying Claude Code in this session is too old means: `claude update`, then check again in a new session.
 
 Last, tell the person to **open a new session** (or run `/reload-plugins`). ntk's hooks run from new sessions on, and there `ntk` can be called by name.
 
