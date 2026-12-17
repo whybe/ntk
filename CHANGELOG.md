@@ -4,6 +4,28 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.1 — 2026-12-17
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- When a session sends with app SendMessage to a name given with `ntk name` and the app would not pick the session that holds that name (the app picks by title — no session has that title, more than one does, or another session does), the ntk warning line on your screen names the session that holds that name now. With `stage = "warn"` (or `block`) in the machine config, the sending session's model also gets a line `ntk: "<name>" is an ntk name — held now by <id> · … send again to that id`. If the app delivered to another session with that title, the line names that session too. ntk does not change the recipient for you.
+
+### Fixed
+
+- A message a session on another machine sent to a session here by its app title (the app's Remote Control route) was not matched to its delivery — the app indents every line of a message on this route, so the receiving side cut the body wrongly. Such messages are now paired with the sent message and show as delivered in the sender's records and status.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 machines and you can update one machine at a time. The name holder notice shows only when the sending session's machine runs 0.5.1. The fix for indented messages takes effect only when the receiving machine runs 0.5.1. Sessions that were already open keep the old plugin until you open a new session or run `/reload-plugins`.
+
+### Known issues
+
+- The name holder notice looks only at names given with `ntk name` on this machine. If ntk does not know the holder's app id yet (for example before that session's first turn), it shows nothing. Whether the model sees that line in the real app is not confirmed yet.
+
 ## 0.5.0 — 2026-12-17
 
 ### Action needed
