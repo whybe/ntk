@@ -57,7 +57,7 @@ The goal is not shorter text. It is removing **the same message twice · round t
 
 - Only the **one** session that acts. Don't broadcast (no group addresses, no broadcast). If the next link has nothing to do, don't pass it on.
 - In `to`, write an **address** (session id `local_…` · a bridge address for remote) or a **session name** the app accepts. If the app gave you an id, use it.
-- **Work on a remote machine:** prefer having a session on the main computer start the remote session (a side session on an SSH connection). The app then carries messages both ways between it and the starting session's family, and wakes the recipient — from the remote side, address the starting session by its `local_…` id (the name `parent` does not reach it). With a remote session a person opened directly, exchange messages by **its `Remote Control` row name in ListAgents** (or the `bridge:…` `from` of a message it sent) — when Remote Control is on at both ends, the app delivers directly and wakes the recipient (the same holds from the remote side to a session on the main computer). If you send to such a session by its `local_…` id, the `from` it receives is a `local_…` id too, and its reply can't come back through the app. Still send to anyone not listed with SendMessage. Use `ntk post` (7) only when the reply is `not found` and no ntk relayed line is attached — if that line is there, don't resend.
+- **Work on a remote machine:** prefer having a session on the main computer start the remote session (a side session on an SSH connection). The app then carries messages both ways between it and the starting session's family, and wakes the recipient — from the remote side, address the starting session by its `local_…` id (the name `parent` does not reach it). With a remote session a person opened directly, exchange messages by **its `Remote Control` row name in ListAgents** (or the `bridge:…` `from` of a message it sent) — when Remote Control is on at both ends, the app delivers directly and wakes the recipient (the same holds from the remote side to a session on the main computer). From the remote side, if you send to a session on the main computer by its id, ntk swaps in that session's Remote Control address when it knows it — nothing to do on your part (in `auto` permission mode the app refuses the swapped recipient and ntk relays the message instead). If you send to such a session by its `local_…` id, the `from` it receives is a `local_…` id too, and its reply can't come back through the app. Still send to anyone not listed with SendMessage. Use `ntk post` (7) only when the reply is `not found` and no ntk relayed line is attached — if that line is there, don't resend.
 - Never put the project tag (git repository name) · display-only names (the `<from>` field · shortened ids like `local_1234abcd…`) · `m:<id>` (message id) in `to`. The tag is not a boundary — sessions in different projects still exchange messages.
 - Session names can collide, and when they do ntk does not pick one. If two or more share a name, send by id — see ids with `ntk name` (this machine · id per name) and the `members` of `ntk snapshot --json` (sessions on other machines).
 - **When passing along a chain, don't rewrite.** Don't copy the body; write only the first line — the sending hook fills the body from the original:
@@ -137,7 +137,7 @@ When a blocking stage refuses, ntk returns the refusal with the reason `ntk: <re
 | `m:<id> was received at HH:MM` | Already in the recipient session. Don't resend — if it's new content, point to the new version |
 | `m:<id> was delivered at HH:MM (app reply) · no receipt yet` | The recipient may have no filtering hook. Don't resend — use `[resend]` only with evidence it didn't arrive |
 | `queued — handled when that session's turn ends` | The recipient is working. Wait |
-| `ntk relayed it · don't resend` | The app couldn't find a session on another machine, so ntk carried it there. Don't resend |
+| `ntk relayed it · don't resend` | The app didn't deliver it to a session on another machine, so ntk carried it there. Don't resend |
 | `receipt unknown yet (relay down)` | Don't resend now. Check again next turn |
 | `waiting up to 15 minutes for a receipt` | Don't resend within 15 minutes |
 | `an unconfirmed message can be resent only once` | Don't send more. Check at the pointer whether the other side moved, or ask a person |
@@ -146,14 +146,14 @@ When a blocking stage refuses, ntk returns the refusal with the reason `ntk: <re
 | `sent a near-identical message within 30 minutes` | Warning (the message went). If it repeats, stop |
 <!-- /ntk:reasons -->
 
-- **Even if a `[note]` comes back "undelivered" (`undelivered` · `did not accept it`), don't resend.** If one of the lines below follows the result, the recipient held it (attached on its next turn) or ntk carried it to a session on another machine the app couldn't find — don't report it as a failure, and don't resend.
+- **Even if a `[note]` comes back "undelivered" (`undelivered` · `did not accept it`), don't resend.** If one of the lines below follows the result, the recipient held it (attached on its next turn) or ntk carried it to a session on another machine the app didn't deliver it to — don't report it as a failure, and don't resend.
 - **A `[task]` · `[ask]` that comes back "undelivered" with the relay line (`… relayed it …`) attached is not a failure either — don't resend.** The hub sends it on through the app and wakes the recipient (if it can't, the recipient sees it on its next turn).
 <!-- ntk:held -->
 ```text
 ntk: the recipient is idle and held it (m:<id>) · attached on its next turn · don't resend
 ntk: the recipient already has this message (m:<id>) · don't resend
-ntk: the app couldn't find the recipient, so ntk relayed it to machine <machine> (m:<id>) · attached on the recipient's next turn (no wake) · don't resend
-ntk: the app couldn't find the recipient, so ntk relayed it to machine <machine> (m:<id>) · the hub may send it on through the app and wake the recipient (else attached on its next turn) · don't resend
+ntk: the app didn't deliver it, so ntk relayed it to machine <machine> (m:<id>) · attached on the recipient's next turn (no wake) · don't resend
+ntk: the app didn't deliver it, so ntk relayed it to machine <machine> (m:<id>) · the hub may send it on through the app and wake the recipient (else attached on its next turn) · don't resend
 ```
 <!-- /ntk:held -->
 - **`ntk post` only when the app path is blocked.** If SendMessage's reason is "no such recipient" (`not found` · `No agent named`) and none of the lines above is attached (this session has no ntk hooks — a session opened before the plugin was on · a remote session without hooks), send the same message once from Bash — ntk carries it to the recipient's machine, and the hub wakes it for a task or ask: `ntk post --to <id> --from <your name> "<message>"`. `<id>` is the recipient's session id (`local_…` · the `reply-to` of a courier message). Don't use it when the app path works, nor on `did not accept it` (the recipient may have held it).

@@ -4,6 +4,29 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-17
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- When a remote session a person opened directly sends to a session on this computer by its `local_…` id or CLI session id, ntk swaps in that session's current Remote Control address when it knows it, so the app delivers directly and wakes the recipient (before, the app couldn't find the recipient and ntk relayed the message). There is nothing to turn on. Messages sent by name (a ListAgents row title) are left for the app to resolve. The runtime on this computer reads each session's current Remote Control address from the desktop app's session files (two fields only, read-only) and shares it with linked machines — when you turn Remote Control off for a session, its address is dropped too. If the app can't deliver to that address, ntk relays as before. ntk's records keep the recipient the model wrote.
+
+### Fixed
+
+- On older Claude Code versions without streaming requests (such as 2.1.330), the panel and message relay started receiving runtime changes, and an old runtime was upgraded, one beat (about 5 seconds) late — they now switch to waiting for changes right away.
+- When the first-run download of the executable ended with success but left no file (seen with some `curl` versions), it was reported as a checksum mismatch (`gz-mismatch`) — it is now reported as a failed download (`download-failed`) in `~/.ntk/run/fetch.log` and the error line.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.3.0 machines and you can update one machine at a time. 0.3.0 machines pass the new address field on untouched. The address swap happens only when both the sending remote and this computer (the Mac with the recipient session) are on the new version.
+
+### Known issues
+
+- When the sending remote session runs in `auto` permission mode, the app refuses the swapped recipient — ntk relays the message as before, so it still arrives and this computer may wake the recipient (otherwise it is attached on its next turn), but not directly: in one measurement about 90 seconds later. In Manual and Accept edits modes, a message sent by `local_…` id was confirmed in the desktop app to arrive directly. Sending by CLI session id, and the Plan and Bypass permissions modes, are not confirmed yet. The app's session files are not a public surface and may change when the app updates — ntk then can't read the address and relays as before. For a minute after you switch accounts, a message may go to the old address and be relayed.
+
 ## 0.3.0 — 2026-12-14
 
 ### Action needed
