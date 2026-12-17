@@ -43,6 +43,7 @@ ntk name --self <name>
 <!-- /ntk:name -->
 
 - Don't ask for or look up an id — `--self` uses this session's id. To clear: `ntk name --self -` · the current name: `ntk name --self`.
+- If another session on this machine has the same name, this session takes it over (a `took name …` line · the old session loses that name · if the old session's title is the same, sending by name is still ambiguous, so send by id). Unless the person asked to take over that name, tell them that line.
 - The name shows in the panel's session table, and other sessions can reach this session with `ntk post --to <name>`. App SendMessage matches the app title, not this name — send to the app id or the exact title. Quote names with spaces.
 - If it says this session's id is unknown (exit code 2), tell the person as it is and stop — don't make up an id.
 - Name another session only when the person named that session and the name: `ntk name <id> <name>` (the id is at the end of its line in 1).

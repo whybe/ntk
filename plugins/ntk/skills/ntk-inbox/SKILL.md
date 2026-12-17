@@ -21,6 +21,7 @@ ntk inbox
 - What it shows, the `ntk` command **marks read** (a record that the session got it — what you do next shows it was handled). When the first line says `marked read`, don't run `ntk read` separately.
 - If the first line lacks `marked read` (the mark failed), run `ntk read <id> …` once with the ids shown — otherwise the same messages come back next turn.
 - If the person says "just look" or "don't mark them read", use `ntk inbox --peek`.
+- If the last line is `previous holder … has N unread — ntk inbox --to <id>`, messages are left for the old session whose name this session took over. Tell the person that line, and run that command once if they say to read them.
 - Output: first line `N unread notes · marked read` · one line each `- m:<id> · [kind] · <from> · <action> · <subject pointer>` · nothing held prints `no unread notes`. `+N earlier` = earlier messages from the same sender on the same subject, folded.
 - Call `ntk` by name (the plugin shim is on PATH). Only if the shell says `command not found`, try once more with `~/.ntk/bin/ntk`.
 

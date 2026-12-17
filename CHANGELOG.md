@@ -4,6 +4,25 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-17
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- Taking over a name: when you name a session with `ntk name --self <name>` (or `ntk name <id> <name>`) and another session on this machine already has that name, the new session takes it over and the old session loses it — a `took name … from …` line shows. So that `manual` name belongs to one session on this machine in the `ntk name` list, and you send to that id. App titles and names of sessions on other machines are left as they are — if the old session's title is the same name, sending by name (`ntk post --to <name>` · app SendMessage) is still ambiguous, so send by id.
+- For 24 hours after a session takes over a name, if unread notes are left for the old session, `ntk inbox` in the new session ends with `previous holder … has N unread — ntk inbox --to <id>`. The messages are not moved.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.4.0 machines and you can update one machine at a time. Taking over a name only touches names on this machine, so it works the same whether linked machines are updated or not. An older `ntk` command ignores the new `took` and `handovers` fields.
+
+### Known issues
+
+- Names are taken over only within one machine: a session on another machine with the same name keeps it, so to reach a session elsewhere, send by its id.
+
 ## 0.4.0 — 2026-12-17
 
 ### Action needed
