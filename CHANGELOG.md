@@ -4,6 +4,25 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.6 — 2026-12-18
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- On a Linux local disk, `ntk status` no longer warns `store writes are slow` for healthy writes of a few ms. Only where each write waits for the disk (Linux), the warning's median (p50) limit is now 20 ms instead of 5 ms; the p99 limit stays at 100 ms.
+
+### Fixed
+
+- When a Mac went down suddenly (power loss or an OS crash), the store could lose its last records and then reuse numbers it had already given out, so linked machines could drop new message records as already received. Now the first start after that opens the store with a new restart marker (one line in the serve log) and syncs with linked machines once more. Records the linked machines still have come back.
+- After the store was restored from the volume backup, `ntk report` and the panel no longer counted this machine's earlier records. They do now.
+
+### Known issues
+
+- Not confirmed on a Mac that really lost power. It was tested by putting the store file back to an earlier state.
+
 ## 0.5.5 — 2026-12-18
 
 ### Action needed
