@@ -4,6 +4,25 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.2 — 2026-12-18
+
+### Action needed
+
+- None.
+
+### Fixed
+
+- The name holder notice did not show when ntk did not know the holder session's title yet (for example in its first turn) — ntk took the message as delivered to the holder even when the app refused that name. Now, when the app refuses that name, the sending session's model gets the holder line after the send result. This needs `stage = "warn"` (or `block`) in the machine config, as before. In this case there is no line on your screen, because ntk cannot tell before the send whether the app will refuse.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 and 0.5.1 machines and you can update one machine at a time. The fix takes effect only when the sending session's machine runs 0.5.2.
+- Sessions that were already open keep the old plugin until you open a new session or run `/reload-plugins`. While such a session runs next to the new runtime, it may show the holder line on your screen in this case even when the app delivered to the holder.
+
+### Known issues
+
+- The name holder notice looks only at names given with `ntk name` on this machine. Whether the model sees the holder line in the real app is not confirmed yet.
+
 ## 0.5.1 — 2026-12-17
 
 ### Action needed
