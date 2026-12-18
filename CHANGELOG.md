@@ -4,6 +4,28 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.3 — 2026-12-18
+
+### Action needed
+
+- None.
+
+### Fixed
+
+- Right after an update, the runtime could stop answering for a few seconds: the old runtime then did not stop on the first try (`ntk stop: could not stop — … probe failed`), and for about a minute the new one let hooks pass without recording or deciding (`timeout` in `ntk logs`). Every open session asks the runtime for its panel snapshot when the plugin reloads, and each snapshot counted pending relay items by reading every relay item the store had ever sent. The store now keeps an index of pending relay items only, so a snapshot no longer grows with relay history. This makes those stalls shorter; it does not remove them (see Known issues).
+- The store kept every relay item it had sent to a linked machine, even after the other side confirmed it. Most of these are session-state updates (about 16,000 a day on a hub with three remotes), so the store grew by several megabytes a day, and every confirmation from the other side read the whole history of that link. Confirmed session-state items are now deleted when they are confirmed. Other confirmed items are deleted by the daily cleanup once they are older than `retention`. Items not yet confirmed are never deleted. `ntk prune` counts them under replica records.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 – 0.5.2 machines and you can update one machine at a time.
+- Only a store index is added, so older runtimes open the same store as before. The new runtime builds the index once when it first opens the store (about 0.15 s on a store with 140,000 relay items).
+- The first daily cleanup after the update deletes the items older versions left behind. On a store with 140,000 such items this took about 0.4 s, once.
+
+### Known issues
+
+- When many sessions start at once, the runtime can still take about a second to answer, so a hook may still time out and pass. On the update to this version the old runtime still lacks the index, so `ntk stop` may still fail once. Whether the timeouts after an update are gone on a real machine is not confirmed yet.
+- The store file does not get smaller on its own: SQLite reuses the freed space for new data, so the file stops growing instead. The volume backup copy does get smaller.
+
 ## 0.5.2 — 2026-12-18
 
 ### Action needed
