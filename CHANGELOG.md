@@ -4,6 +4,21 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.5 — 2026-12-18
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- The Claude Code version ntk was checked on is now 2.1.352: on 2.1.352 or older the panel no longer shows the dim line `Claude <version> · ntk checked <version>`; newer versions still show it.
+- The `store writes are slow` warning in `ntk status` now suggests moving the store to a local disk only when ntk knows the store is on a network file system. Otherwise it says to check disk load and free space first.
+
+### Fixed
+
+- On a machine with many records already sent to a linked machine, every acknowledgement from that machine read all of them and slowed store writes (about 70 ms each at about 49,000 records). It now reads only the records being acknowledged.
+
 ## 0.5.4 — 2026-12-18
 
 ### Action needed
