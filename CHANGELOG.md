@@ -4,6 +4,30 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.4 — 2026-12-18
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- `ntk remote check` shows one `unused old records` line for older install records in deleted folders and git worktrees. Nothing to do for them.
+
+### Fixed
+
+- When many sessions start at once (for example every open session reloading the plugin after an update), the runtime answered each session's panel snapshot one after another, so hooks and runtime status checks could wait past their 1 s limit (`timeout` in `ntk logs`). Snapshot requests that arrive together now share one computation; only each session's own part is computed per session. With 40 sessions starting together, the longest wait dropped from about 1.3 s to about 0.1 s in our measurement.
+- Auto remote kept asking a person to update older ntk installs in folders where that could not work: folders that were deleted, and git worktrees (`claude plugin update --scope local` run in a worktree goes to the main repository's record). Those records no longer show as something to do in `ntk status`. Older installs in folders that still exist are reported as before.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 – 0.5.3 machines and you can update one machine at a time.
+
+### Known issues
+
+- Open sessions reload the plugin while the old runtime is still running, so hooks may still time out and pass during the update to this version. Shared snapshots help from the next update on. Whether the timeouts are gone on a real machine is not confirmed yet.
+- Which install record a session opened in a git worktree loads is not confirmed. If it loads an older one, that session runs the older hooks.
+
 ## 0.5.3 — 2026-12-18
 
 ### Action needed

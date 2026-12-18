@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "need-to-know (ntk): Claude Code sessions share only the context they need, only with the session that needs it, only when it needs it.",
-    "version": "0.5.3"
+    "version": "0.5.4"
   },
   "plugins": [
     {
