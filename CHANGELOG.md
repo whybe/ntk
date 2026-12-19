@@ -4,6 +4,24 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.8 — 2026-12-19
+
+### Action needed
+
+- None.
+
+### Fixed
+
+- A remote session that sent to a Mac session at the `bridge:…` address it had received earlier got `not found` after that Mac switched Claude accounts, because the address changes. ntk now sends such a message to that session's current Remote Control address, or relays it there when the app refuses. The sessions no longer need to swap addresses again.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 – 0.5.7 machines and you can update one machine at a time. The fix takes effect only when both the Mac that holds the receiving session and the sending session's machine run 0.5.8.
+
+### Known issues
+
+- Not confirmed on real machines yet: whether the app refuses every old address after an account switch, and whether the swapped current address reaches the session right away when the receiving side is not in `auto` permission mode.
+
 ## 0.5.7 — 2026-12-19
 
 ### Action needed
