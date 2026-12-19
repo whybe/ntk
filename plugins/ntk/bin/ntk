@@ -25,14 +25,14 @@ if [ "$ntk_c$ntk_b" = 00 ] && [ -f "$ntk_home/config.toml" ]; then
 fi
 ntk_hb=
 [ "$ntk_d$ntk_b" = 00 ] && ntk_hb="$ntk_home/bin/ntk"
-ntk_rv='0.5.6'
-ntk_rb='https://github.com/whybe/ntk/releases/download/v0.5.6/'
-ntk_rs='25c666a411bf35941427780ceb6665933e4afc2240e66288e6cb187a5ccf422d  ntk-darwin-arm64
-2f5ee978ee00fe1eb2abf11f1c8c43ecc4546ad2020a8b0ac9287ededee38c7d  ntk-darwin-arm64.gz
-5c9e5e46bb935971a5af8b31022eb252f200dd2b494e6cfb23907ccb6e516fa8  ntk-linux-arm64
-893c7e473c0c0874fdc173ddda2288c01cd816ac2c69003734b1300a4d96ee30  ntk-linux-arm64.gz
-b3b2c30ea68b335746abacd645a2ee359b0ad7244655aee75c5874bad1fd3c37  ntk-linux-x64
-d50685971c0091e567f5ad79a136c1cc9631b2f6d50b94d3d3d71adc6b364d0e  ntk-linux-x64.gz
+ntk_rv='0.5.7'
+ntk_rb='https://github.com/whybe/ntk/releases/download/v0.5.7/'
+ntk_rs='77fe1225e3792f910ad90bde109e2c2f501b45a26b9ab532c1ed90c6c3b6fe70  ntk-darwin-arm64
+6ba2893766b28dfcfe554fa9fdbf7608ab4d24c149b375ff27dde2f579172900  ntk-darwin-arm64.gz
+91a79662cb383bad3c767de78578b6235502f6de96e60b3d569dc3f876de5272  ntk-linux-arm64
+6e9cf0c5b3fa60f0beb7259a80c7fe2fbf201068527b71f70d1bfd6d210265a9  ntk-linux-arm64.gz
+dfd9663b1957f8e4381a13f77380d51bdd9f6e533e95186cad0d6807990236aa  ntk-linux-x64
+ae5254189721460a7d22b9d4a27d0c5f75f59f3f2c2b527af3fe9f82dd38a233  ntk-linux-x64.gz
 '
 ntk_run="$ntk_home/run"
 ntk_log="$ntk_run/fetch.log"

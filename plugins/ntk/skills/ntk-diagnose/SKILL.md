@@ -44,7 +44,7 @@ ntk logs --since 1d --level warn
 3. Suspects: when a branch or line from the tables below shows up, its meaning as is, one line each (most frequent first).
 4. One next step — if it's the person's decision, write the command for them.
 
-If the person asks only to **see the records**, not about a fault (what was saved · wakes · today's record), read only `ntk report --since 1d --no-transcripts` and give the numbers for ② wakes · ④ saved turns · ⑥ duplicates removed · ⑬ protocol compliance in a few lines. Add a verdict or suspects only when a line from the tables below shows up.
+If the person asks only to **see the records**, not about a fault (what was saved · wakes · today's record), read only `ntk report --since 1d --no-transcripts` and give the numbers for ② wakes · ④ turns not opened · ⑥ duplicates removed · ⑬ protocol compliance in a few lines. Add a verdict or suspects only when a line from the tables below shows up.
 
 Write 'unverified' for what the records don't confirm. Don't copy message bodies (these commands don't print bodies either).
 

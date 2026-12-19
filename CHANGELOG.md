@@ -4,6 +4,20 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.7 — 2026-12-19
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- In `ntk report`, section ④ is now called `Turns not opened (estimate)` instead of `Saved turns (estimate)`. Its line `turns that could have been saved` now reads `turns that would not have opened with the devices on`. The numbers are counted as before. Some of those turns did real work, which the `hold` device would have delayed to the next turn, so the line is not a savings figure. The `--json` fields are unchanged; a script that searches the text output for the old words needs the new ones.
+
+### Fixed
+
+- The `up` time in `ntk status` was counted from when the running runtime first saw that project, so it could look as if the runtime had just restarted. It is now the time since the runtime started. The sessions that `ntk remote check` reports as having loaded the plugin, and the open sessions auto remote counts after it sets up a remote again, are now counted from the same time.
+
 ## 0.5.6 — 2026-12-18
 
 ### Action needed
