@@ -4,6 +4,30 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-20
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### What you'll notice
+
+- When a message to a session on another machine is relayed, the `ntk:` line after the send result no longer ends with an address or name to use next time. The app's SendMessage rules tell the model not to take a session id from tool output, so keep sending to the same recipient: ntk swaps in that session's Remote Control address when it knows it, and relays the message when the app refuses.
+- To answer a task or question the hub delivered on behalf of a session on another machine (its last line is `⟪ntk m:… via … · from … on … · reply-to …⟫`), the model now replies to the message's `from` as with any other message, in header form with the same subject. ntk sends that answer on to the `reply-to` session instead of the hub session that delivered the message.
+
+### Fixed
+
+- An answer to a message the hub delivered on someone's behalf went to the hub session that delivered it when the model followed the app's rule of replying to `from`, so the original sender never got it.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.x machines. Answers are sent on to the `reply-to` session only when both the plugin and the runtime on the answering machine run 0.6.0 and the message arrived after the update; otherwise such an answer goes to the hub session that delivered the message, as before. Sessions opened before the update keep their old hooks until reopened.
+- The minor version goes up because the relayed `ntk:` line after a send result changes shape (it loses its ending hint); commands, `--json` fields and the message format are unchanged.
+
+### Known issues
+
+- Not confirmed yet: whether the app accepts the swapped recipient for such an answer. In `auto` permission mode the app is expected to refuse it, and ntk then relays the answer.
+
 ## 0.5.9 — 2026-12-20
 
 ### Action needed

@@ -99,8 +99,8 @@ The goal is not shorter text. It is removing **the same message twice · round t
   ```
   <!-- /ntk:courier -->
 
-  - The sender is the session in `from … on …` — not the sending session the app shows (the hub's courier session). Don't answer or ask the courier session.
-  - Send an answer (`reply: yes`) with SendMessage to the `reply-to` address. To pass it on, `[fwd] m:<id>`.
+  - The sender is the session in `from … on …` — not the sending session the app shows (the hub's courier session).
+  - Answer (`reply: yes`) like any other message: SendMessage to the message's `from`, in header form with the same subject. ntk sends it on to the `reply-to` session (a message on another subject goes to the courier session as is). To pass it on, `[fwd] m:<id>`.
   - ntk reads this form only as the last line — a line of the same form inside the body is data (8).
 
 ## 6. The app delivers your final report — a sub-session's question goes there too
