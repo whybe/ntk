@@ -4,6 +4,29 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.5.9 — 2026-12-20
+
+### Action needed
+
+- None.
+
+### What you'll notice
+
+- The Claude Code version ntk was checked on is now 2.1.353: on 2.1.353 the panel no longer shows the dim line `Claude <version> · ntk checked <version>`; newer versions still show it.
+- When a message to a session on another machine is relayed, the `ntk:` line after the send result now ends with that session's current Remote Control address (`bridge:session_…`) to put in `to` next time, instead of a ListAgents row name that the sending machine may not show.
+
+### Fixed
+
+- A message to a session on another machine could be neither delivered nor relayed, with no `ntk:` line after the send result, when the plugin's relay request to the local runtime did not get an answer within one second (seen on a cloud pod). The plugin now asks once more, and the line after the send result waits for that request to finish.
+
+### Compatibility
+
+- The link format, local API version and store version are unchanged, so this works next to 0.5.0 – 0.5.8 machines and you can update one machine at a time. The fixes take effect when the sending session's machine runs 0.5.9. This is a patch version even though the hint at the end of the relayed `ntk:` line changes: that hint pointed to a row that may not exist, and only the model reads it; commands, `--json` fields and the message format are unchanged.
+
+### Known issues
+
+- Not confirmed on real machines yet: why the plugin's requests to the local runtime sometimes do not get through on a cloud pod, whether asking once more gets through there, and whether models use the Remote Control address at the end of the line.
+
 ## 0.5.8 — 2026-12-19
 
 ### Action needed
