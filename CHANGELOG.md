@@ -4,6 +4,21 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-21
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### Fixed
+
+- A `[fwd] m:<id>` message that reached its recipient stayed `pending` in `ntk messages --problem`, and the recipient recorded it under a new id. The sender recorded the fingerprint of the forward with the original filled in, while the app may deliver only the line the model wrote. A forward's fingerprint now uses only its first line, so both sides match.
+
+### Compatibility
+
+- A forward between a machine on this version and one on 0.6.0 or older still may not pair (the older side keeps the old fingerprint). Messages still go.
+- A forward sent in the 30 minutes before you update may still stay `pending` after the update: its sent record keeps the old fingerprint.
+
 ## 0.6.0 — 2026-12-20
 
 ### Action needed
