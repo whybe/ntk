@@ -4,6 +4,28 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-23
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### What you'll notice
+
+- The Claude Code version ntk was checked on is now 2.1.355: on 2.1.354 and 2.1.355 the panel no longer shows the dim line `Claude <version> · ntk checked <version>`; newer versions still show it.
+
+### Fixed
+
+- The bridge loss rate in `ntk report` could come out far too high. When this machine stored a message from another machine, the session it was for was counted as a session on another machine, so messages that arrived fine within this machine counted as lost.
+- A message that a busy session received more than 30 minutes late stayed `pending`, and the recipient recorded it under a new id. When the receiving session matches, ntk now looks back up to 24 hours for the sent record.
+- A message in which the app changed `@` to the full-width `＠` on its way to another machine did not pair with its sent record. ntk now treats the two as the same message.
+
+### Compatibility
+
+- The `＠` fix needs this version on the receiving machine. Messages still go as before.
+- Pairing a message that another machine received more than 30 minutes late needs this version on the sending machine.
+- Records that already failed to pair before the update stay as they are.
+
 ## 0.6.1 — 2026-12-21
 
 ### Action needed
