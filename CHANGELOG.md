@@ -4,6 +4,24 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.5 — 2026-12-26
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### Fixed
+
+- When this machine passes on a task or question from a remote session, the app shows the session that delivered it as the sender. ntk picked that session without looking at its project, so a message could appear to come from an unrelated project. Now a session in the recipient's project delivers it. If none picks it up within 5 seconds, or there is none, another session still delivers it so the recipient wakes.
+
+### Compatibility
+
+- The fix is in the runtime on the machine that delivers (the hub). Messages, links and settings are unchanged.
+
+### Known issues
+
+- If every other session in the recipient's project was closed within the last day, delivery by another session can take about 5 seconds longer.
+
 ## 0.6.4 — 2026-12-26
 
 ### Action needed

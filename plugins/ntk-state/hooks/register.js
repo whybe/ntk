@@ -26,12 +26,12 @@ ntk_b=$ntk_d
 ntk_c=$ntk_d
 [ "$ntk_d" = 0 ] && { ntk_ok "$ntk_home/config.toml" || { ntk_c=1; ntk_bad "$ntk_home/config.toml"; }; }
 `;var SHIM_CHECK=`${SHIM_LIB}[ "$ntk_d$ntk_b$ntk_c" = 000 ]
-`;var EMBEDDED=embeddedOf("0.6.4",`f50f466573d98297ed85244624268de48bc522d845fa219d091596cb846ed032  ntk-darwin-arm64
-78fd37f8e309aabea4f4291d0ac111595c5f1e7ffcd070a8adb6669ece7df721  ntk-darwin-arm64.gz
-946f779d53719f9c765eda533771c6c4d59b680227331024c244bd684576a62b  ntk-linux-arm64
-1ca66556b9ed51048709c6e062da02b2780c65c5f4e5f492b4e357b6b79cbf67  ntk-linux-arm64.gz
-f3270375662a73f86160abc219ca8dd65b8a9e55baa80a05f9642de0e8db4729  ntk-linux-x64
-9fe6b249c610647e82d1606ef8e14a9910198daea47edda918ab9716a1dcef1c  ntk-linux-x64.gz
+`;var EMBEDDED=embeddedOf("0.6.5",`baee551eafa6452c300eadf069ac27ae9167d600c1a8c581b3e8a1ac5b231f1b  ntk-darwin-arm64
+8c158592c1a43ffdcef5ec0d6ca980691155eadebb87b30046966e53c145f165  ntk-darwin-arm64.gz
+b4adad07a811fe18cd37291918d87c239c2be13e0cd59c0d14f4b2f057eec33d  ntk-linux-arm64
+36b85d41ec7cc3ea21bb62b2d4bea87929c1c9fe22066b199bd22db3fbbe4d18  ntk-linux-arm64.gz
+43c246838c03f5b27d3c568964b6eddb56132360160d2fda06b59dd0a5cdb341  ntk-linux-x64
+6896c5abb0e54426b656b5811b94f3c007f2c1bdc6f6c14ee3da6555105b2c1a  ntk-linux-x64.gz
 `);function embeddedOf(version,sums){if(/'/.test(version+sums))throw new Error("embedded value has a single quote");return version===""?{version:"",sums:"",base:""}:{version,sums,base:releaseBase(version)}}function shimFetch(e){const s=(ms)=>String(ms/1000);return`ntk_rv='${e.version}'
 ntk_rb='${e.base}'
 ntk_rs='${e.sums}'
