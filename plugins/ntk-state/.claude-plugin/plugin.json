@@ -1,7 +1,7 @@
 {
   "name": "ntk-state",
   "displayName": "need-to-know state",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Add-on for need-to-know: tells it whether each session is busy or idle, so messages wake a session at the right time. Install together with ntk; needs Claude Code 2.1.334 or later.",
   "author": {
     "name": "whybe",

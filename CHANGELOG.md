@@ -4,6 +4,32 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.3 — 2026-12-26
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### What you'll notice
+
+- When the receiving session is busy, the app holds your message until that session's turn ends. ntk now says so: the band shows `1 message you sent is queued · delivered when that session's turn ends`, and `1 queued message was delivered just now` once it arrives. Before, a held message looked the same as one with no receipt.
+- If that turn ends and ntk still has no record of the message, the band says `Couldn't confirm 1 message you sent was received`. It may have arrived without a record, so check that session before resending. ntk does not tell the model to resend.
+- The band line `… no receipt yet` now reads `… hasn't been received yet`: it is about the message arriving, not about an answer.
+- The Claude Code version ntk was checked on is now 2.1.358: up to that version the panel no longer shows the dim line `Claude <version> · ntk checked <version>`; newer versions still show it.
+
+### Fixed
+
+- Messages to a subagent never get a receipt, so they stayed under `Needs a look` and in `ntk messages --problem`. ntk no longer counts them there.
+
+### Compatibility
+
+- The new lines need this version's runtime and plugin on the sending machine. Sessions still running the older plugin keep sending as before; their held messages show as `Waiting`.
+- Sending the same message again while the app is still holding the first one now counts as a repeat to refuse, not only a warning. With the default `record` stage nothing is blocked, but the would-be refusals in `ntk report` go up from this version; with `stage = "block"` the second send is refused.
+
+### Known issues
+
+- The new lines have been tested with the app's recorded answers, not yet in a live app session.
+
 ## 0.6.2 — 2026-12-23
 
 ### Action needed
