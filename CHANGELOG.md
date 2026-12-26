@@ -4,6 +4,24 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.6 — 2026-12-26
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### Fixed
+
+- After downloading a new version, ntk gave up if the running old version did not answer for a moment, for example on a very busy machine. The old version then kept running until the next update or a manual restart. ntk now keeps trying for up to a minute.
+
+### Compatibility
+
+- This already helps when you update to this version, because the newly installed version makes the switch. Messages, links and settings are unchanged.
+
+### Known issues
+
+- If the old version does not answer for more than a minute, it keeps running. The panel then shows `Version mismatch` with a Restart button.
+
 ## 0.6.5 — 2026-12-26
 
 ### Action needed
