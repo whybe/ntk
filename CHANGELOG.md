@@ -4,6 +4,25 @@ What changes for you in each version of ntk, newest first. **Read Action needed 
 
 ## Unreleased
 
+## 0.6.4 — 2026-12-26
+
+### Action needed
+
+- None. You can update one machine at a time.
+
+### Fixed
+
+- When the app refused a message and the same text was sent again to another name for that session, ntk attached the receipt to the refused message. The one that arrived kept showing `Waiting`. The receipt now goes to the message that arrived.
+- The panel could say `<remote> needs you — ntk hooks don't run there` for a remote where they do run. It happened when the last remote session had only typed commands that don't call the model, such as `/ntk` or `/reload-plugins`. ntk now judges only sessions where its main hooks ran, or that worked for more than 5 seconds at a time.
+
+### Compatibility
+
+- Both fixes are in the runtime. The receipt fix works on the machine that sends, and the panel fix on the machine that sets up the remote. Messages, links and settings are unchanged.
+
+### Known issues
+
+- Not confirmed: a remote session that only ran a long command without a prompt, such as `/compact`, may still show `ntk hooks don't run there`.
+
 ## 0.6.3 — 2026-12-26
 
 ### Action needed
